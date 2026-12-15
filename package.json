@@ -41,11 +41,11 @@
       "createStartMenuShortcut": true,
       "deleteAppDataOnUninstall": false,
       "oneClick": false,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
     },
     "productName": "Muse Number Three Plus Three",
     "win": {
-      "artifactName": "${productName}-${version}-${target}.${ext}",
       "icon": "assets/icon.ico",
       "target": [
         {
@@ -61,6 +61,9 @@
           "target": "portable"
         }
       ]
+    },
+    "portable": {
+      "artifactName": "${productName}-Portable-${version}.${ext}"
     }
   },
   "description": "Desktop Buddy grown up: three Muse sessions, Surf Fed browser mode with every link inside the app, local voice dictation and text to speech.",

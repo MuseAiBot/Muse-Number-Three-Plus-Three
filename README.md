@@ -1,14 +1,15 @@
 # Muse Number Three Plus Three
 
-Desktop Buddy grown up. Three Muse sessions in one window, a Surf Fed
+Desktop Buddy grown up. All six Muse sessions in one window, a Surf Fed
 browser mode inside the same app, local voice dictation, and text to speech.
 
 ![App icon](assets/icon.png)
 
 ## What it does
 
-- **Muse mode.** Muse Number 3, 2, and 1 in one window, order 3-2-1,
-  Muse Number 3 first. Each Muse has its own persistent login. Hidden
+- **Muse mode.** All six Muses in one window, order 3-2-1-4-5-6,
+  Muse Number 3 first. Switch by tab, by voice (switch to Muse Four),
+  or Ctrl+1 through Ctrl+6 for that Muse number. Each Muse has its own persistent login. Hidden
   Muses stay loaded. Switching never reloads and never signs you out.
   Upgrading from Desktop Buddy keeps your existing logins.
 - **Surf Fed mode.** A real browser inside the app: tabs, address bar with

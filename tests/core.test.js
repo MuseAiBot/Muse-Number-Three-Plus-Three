@@ -12,6 +12,10 @@ test('commands must be the whole utterance', () => {
   assert.equal(parseCommand('the words send it appear here'), null);
   assert.deepEqual(parseCommand('switch to Surf Fed'), { type: 'mode', mode: 'surf' });
   assert.deepEqual(parseCommand('switch to muse 3'), { type: 'slot', index: 0 });
+  assert.deepEqual(parseCommand('switch to muse four'), { type: 'slot', index: 3 });
+  assert.deepEqual(parseCommand('switch to muse 5'), { type: 'slot', index: 4 });
+  assert.deepEqual(parseCommand('switch to muse number six'), { type: 'slot', index: 5 });
+  assert.equal(parseCommand('please switch to muse six'), null);
   assert.equal(parseCommand(''), null);
   assert.equal(needsCancelWindow(parseCommand('send it')), true);
   assert.equal(needsCancelWindow(parseCommand('scroll down')), false);
@@ -45,7 +49,7 @@ test('dangerous downloads flagged', () => {
 test('settings sanitize clamps and defaults safe', () => {
   const s = sanitize({ ttsRate: 9999, defaultSlot: 99, voiceModel: 'evil', surfTabs: [{ url: 'javascript:x' }] });
   assert.equal(s.ttsRate, 2.5);
-  assert.equal(s.defaultSlot, 2);
+  assert.equal(s.defaultSlot, 5);
   assert.equal(s.voiceModel, 'small.en');
   assert.equal(s.surfTabs.length, 0);
   assert.equal(sanitize(null).mode, 'muse');

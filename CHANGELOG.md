@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+- Muse mode now holds all six Muses, order 3-2-1-4-5-6, Muse Number 3 first. Original Desktop Buddy logins unchanged, Muse 4, 5, and 6 get their own persistent sessions.
+- Switch by tab, tray menu, voice (switch to Muse Four, Five, or Six), or Ctrl+1 through Ctrl+6 by Muse number.
+
 ## 1.0.0
 - Muse mode: three Muse sessions, order 3-2-1, persistent separate logins, Desktop Buddy logins preserved on upgrade.
 - Surf Fed mode: tabs, address bar with search, bookmarks, history, reader view, find, zoom, ad and tracker blocker, optional dark reader and cookie banner dismissal.

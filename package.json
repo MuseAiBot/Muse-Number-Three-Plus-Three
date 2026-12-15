@@ -66,7 +66,7 @@
       "artifactName": "${productName}-Portable-${version}.${ext}"
     }
   },
-  "description": "Desktop Buddy grown up: three Muse sessions, Surf Fed browser mode with every link inside the app, local voice dictation and text to speech.",
+  "description": "All six Muse sessions, Surf Fed browser mode, local voice dictation and text to speech in one desktop app.",
   "devDependencies": {
     "electron": "^35.2.0",
     "electron-builder": "^25.1.8"
@@ -85,5 +85,5 @@
     "start": "electron .",
     "test": "node --test tests/core.test.js"
   },
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

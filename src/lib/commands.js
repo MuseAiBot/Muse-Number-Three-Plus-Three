@@ -18,6 +18,12 @@ const COMMANDS = new Map([
   ['switch to muse 2', { type: 'slot', index: 1 }],
   ['switch to muse one', { type: 'slot', index: 2 }],
   ['switch to muse 1', { type: 'slot', index: 2 }],
+  ['switch to muse four', { type: 'slot', index: 3 }],
+  ['switch to muse 4', { type: 'slot', index: 3 }],
+  ['switch to muse five', { type: 'slot', index: 4 }],
+  ['switch to muse 5', { type: 'slot', index: 4 }],
+  ['switch to muse six', { type: 'slot', index: 5 }],
+  ['switch to muse 6', { type: 'slot', index: 5 }],
   ['read that', { type: 'read' }],
   ['read it back', { type: 'read' }],
   ['stop reading', { type: 'stop-reading' }],
@@ -34,7 +40,7 @@ function normalize(text) {
   return String(text || '').trim().toLowerCase().replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
 }
 function parseCommand(text) {
-  const key = normalize(text);
+  const key = normalize(text).replace(/^switch to muse number /, 'switch to muse ');
   if (!key) return null;
   const hit = COMMANDS.get(key);
   return hit ? { ...hit } : null;

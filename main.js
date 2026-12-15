@@ -1,6 +1,7 @@
 'use strict';
 // Muse Number Three Plus Three — Desktop Buddy grown up.
-// Muse mode: 3 Muse slots (3, 2, 1), separate persistent logins, hidden
+// Muse mode: all 6 Muse slots (3, 2, 1, 4, 5, 6), separate persistent
+// logins, hidden
 // slots stay loaded, switching is show/hide only.
 // Surf Fed mode: real browser tabs inside the app. Every ordinary link
 // opens here. Nothing ordinary escapes to the system browser.
@@ -20,10 +21,16 @@ const { normalizeInput } = require('./src/lib/url');
 const { parseCommand, applyDictionary } = require('./src/lib/commands');
 
 const MUSE_URL = 'https://muse.ai';
+// Muse Number 3 stays first, the daily driver. The original Desktop Buddy
+// partitions are unchanged so existing logins survive; 4, 5, and 6 are new
+// separate persistent sessions.
 const SLOTS = [
   { id: 3, label: 'Muse Number 3', partition: 'persist:muse3' },
   { id: 2, label: 'Muse Number 2', partition: 'persist:muse2' },
   { id: 1, label: 'Muse Number 1', partition: 'persist:muse1' },
+  { id: 4, label: 'Muse Number 4', partition: 'persist:muse4' },
+  { id: 5, label: 'Muse Number 5', partition: 'persist:muse5' },
+  { id: 6, label: 'Muse Number 6', partition: 'persist:muse6' },
 ];
 const SURF_PARTITION = 'persist:surffed';
 const TOP_H = 54;
@@ -412,6 +419,11 @@ function setupTray() {
       { label: 'Show', click: () => { win.show(); win.focus(); } },
       { label: 'Dictate (Ctrl+Alt+Space)', click: () => { win.show(); win.focus(); send('toggle-dictation'); } },
       { type: 'separator' },
+      ...SLOTS.map((slot, i) => ({
+        label: slot.label,
+        click: () => { activeSlot = i; mode = 'muse'; win.show(); win.focus(); layout(); pushState(); },
+      })),
+      { type: 'separator' },
       { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } },
     ]));
     tray.on('click', () => { win.isVisible() ? win.hide() : (win.show(), win.focus()); });
@@ -432,7 +444,7 @@ app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) creat
 function guard(event) { return win && event.sender === win.webContents; }
 ipcMain.handle('get-state', (e) => guard(e) ? statePayload() : null);
 ipcMain.on('set-mode', (e, m) => { if (guard(e)) setMode(m); });
-ipcMain.on('switch-slot', (e, i) => { if (guard(e) && i >= 0 && i < 3) { activeSlot = i; mode = 'muse'; layout(); pushState(); } });
+ipcMain.on('switch-slot', (e, i) => { if (guard(e) && Number.isInteger(i) && i >= 0 && i < SLOTS.length) { activeSlot = i; mode = 'muse'; layout(); pushState(); } });
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });
 ipcMain.on('surf-close', (e, i) => { if (guard(e)) closeSurfTab(i); });

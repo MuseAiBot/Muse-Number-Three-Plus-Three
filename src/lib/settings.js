@@ -25,8 +25,8 @@ function sanitize(raw) {
   const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
   s.defaultMode = s.defaultMode === 'surf' ? 'surf' : 'muse';
   s.mode = s.mode === 'surf' ? 'surf' : 'muse';
-  s.defaultSlot = clamp(Math.trunc(s.defaultSlot), 0, 2, 0);
-  s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 2, 0);
+  s.defaultSlot = clamp(Math.trunc(s.defaultSlot), 0, 5, 0);
+  s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 5, 0);
   s.cancelWindowMs = clamp(s.cancelWindowMs, 0, 10000, 2500);
   s.ttsRate = clamp(s.ttsRate, 0.5, 2.5, 1);
   s.ttsPitch = clamp(s.ttsPitch, 0.5, 2, 1);

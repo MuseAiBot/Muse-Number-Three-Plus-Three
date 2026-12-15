@@ -74,9 +74,11 @@ $('find').addEventListener('input', (e) => e.target.value ? buddy.find(e.target.
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') { e.preventDefault(); buddy.surfNew(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') { e.preventDefault(); buddy.setMode('surf'); $('address').focus(); $('address').select(); }
-  if ((e.ctrlKey || e.metaKey) && e.key === '1') buddy.switchSlot(0);
-  if ((e.ctrlKey || e.metaKey) && e.key === '2') buddy.switchSlot(1);
-  if ((e.ctrlKey || e.metaKey) && e.key === '3') buddy.switchSlot(2);
+  // Ctrl+1 through Ctrl+6 switch to that Muse number directly.
+  if ((e.ctrlKey || e.metaKey) && /^[1-6]$/.test(e.key) && state) {
+    const i = state.slots.findIndex((slot) => slot.id === Number(e.key));
+    if (i >= 0) buddy.switchSlot(i);
+  }
 });
 
 // ---- Text to speech ---------------------------------------------------------
@@ -268,7 +270,7 @@ $('panel-settings').onclick = () => {
     </select></label>
     <div class="row"><span>Version ${esc(state.version)}. Unsigned build: Windows shows SmartScreen, choose More info, then Run anyway.</span></div>
     <div class="row"><button id="set-update">Check for updates</button><button id="set-clear-surf">Clear Surf Fed site data</button></div>
-    <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1/2/3 Muse slots.</span></div>`);
+    <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1 to Ctrl+6 switch Muse by number.</span></div>`);
   document.querySelectorAll('[data-set]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.set]: el.checked }));
   document.querySelectorAll('[data-set-sel]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.setSel]: el.value }));
   document.querySelectorAll('[data-set-num]').forEach((el) => el.onchange = () => buddy.saveSettings({ cancelWindowMs: Number(el.value) * 1000 }));

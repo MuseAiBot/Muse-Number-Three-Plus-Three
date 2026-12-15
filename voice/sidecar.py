@@ -78,7 +78,7 @@ def transcribe(req):
         return {"error": "Voice engine is not installed in this build. The installer must include the voice sidecar."}
     except Exception as exc:  # every failure is a coded, readable error
         log(f"transcribe failed: {exc}")
-        return {"error": f"Voice engine failed: {exc}"}
+        return {"error": "Voice engine failed: " + str(exc).splitlines()[0][:160]}
     finally:
         if tmp and os.path.exists(tmp):
             os.unlink(tmp)

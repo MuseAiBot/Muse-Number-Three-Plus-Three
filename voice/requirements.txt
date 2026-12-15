@@ -6,4 +6,4 @@ av==14.2.0
 ctranslate2==4.5.0
 tokenizers==0.21.0
 onnxruntime==1.20.1
-setuptools==75.8.0
+setuptools==84.1.0

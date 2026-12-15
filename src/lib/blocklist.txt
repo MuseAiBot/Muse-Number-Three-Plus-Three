@@ -1,0 +1,134 @@
+# Noble Spark ad/tracker blocklist — one domain per line, # = comment.
+# Matched as exact host or any subdomain of a listed domain.
+# Conservative by design: ad networks, trackers, analytics and social
+# pixels only. CDNs and media hosts are NOT listed, so pages still render.
+
+# Google ad stack
+doubleclick.net
+googleadservices.com
+googlesyndication.com
+googletagmanager.com
+googletagservices.com
+google-analytics.com
+analytics.google.com
+adservice.google.com
+
+# Amazon / Yahoo / Microsoft ad stacks
+amazon-adsystem.com
+ads.yahoo.com
+advertising.com
+bat.bing.com
+clarity.ms
+
+# Ad networks / exchanges
+adnxs.com
+adsrvr.org
+criteo.com
+criteo.net
+rubiconproject.com
+pubmatic.com
+openx.net
+adform.net
+smartadserver.com
+casalemedia.com
+contextweb.com
+bidswitch.net
+33across.com
+sovrn.com
+gumgum.com
+sharethrough.com
+triplelift.com
+lkqd.net
+lkqd.com
+connatix.com
+aniview.com
+vidazoo.com
+primis.tech
+teads.tv
+stickyadstv.com
+tremorhub.com
+spotxchange.com
+freewheel.tv
+liverail.com
+lijit.com
+mathtag.com
+turn.com
+zeta.com
+eyeota.net
+exelator.com
+krxd.net
+360yield.com
+
+# Content recommendation / native ads
+outbrain.com
+taboola.com
+revcontent.com
+mgid.com
+zergnet.com
+content.ad
+
+# Verification / measurement
+moatads.com
+adsafeprotected.com
+doubleverify.com
+integralads.com
+iasds01.com
+scorecardresearch.com
+imrworldwide.com
+
+# Analytics / session recording
+hotjar.com
+mixpanel.com
+segment.com
+fullstory.com
+mouseflow.com
+crazyegg.com
+luckyorange.com
+smartlook.com
+contentsquare.net
+logrocket.com
+heap.io
+amplitude.com
+keen.io
+chartbeat.com
+chartbeat.net
+parse.ly
+optimizely.com
+vwo.com
+abtasty.com
+quantserve.com
+quantcount.com
+newrelic.com
+nr-data.net
+cloudflareinsights.com
+
+# Data brokers / identity
+demdex.net
+everesttech.net
+bluekai.com
+rlcdn.com
+
+# Marketing automation trackers
+pardot.com
+hubspot.com
+
+# Social pixels
+facebook.net
+tr.snapchat.com
+analytics.tiktok.com
+ct.pinterest.com
+
+# Yandex
+mc.yandex.ru
+yandexadexchange.net
+
+# Adult / pop ad networks
+adsterra.com
+propellerads.com
+popads.net
+popcash.net
+adcash.com
+exoclick.com
+juicyads.com
+trafficjunky.com
+plugrush.com

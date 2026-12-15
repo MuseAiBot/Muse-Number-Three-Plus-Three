@@ -1,0 +1,63 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const DEFAULTS = {
+  version: 1,
+  defaultMode: 'muse',
+  defaultSlot: 0,
+  cancelWindowMs: 2500,
+  autoSend: true,
+  holdToTalk: false,
+  micDeviceId: '',
+  voiceModel: 'small.en',
+  ttsVoice: '', ttsRate: 1, ttsPitch: 1, ttsVolume: 1, autoRead: false,
+  adBlock: true, darkReader: false, cookieDismiss: false,
+  historyRetention: 'keep',
+  startOnLogin: false, minimizeToTray: true, notifications: true,
+  downloadDir: '',
+  window: null, mode: 'muse', activeSlot: 0, surfTabs: [], activeSurfTab: 0,
+  bookmarks: [], history: [],
+};
+function clamp(n, lo, hi, fallback) {
+  const v = Number(n); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+}
+function sanitize(raw) {
+  const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  s.defaultMode = s.defaultMode === 'surf' ? 'surf' : 'muse';
+  s.mode = s.mode === 'surf' ? 'surf' : 'muse';
+  s.defaultSlot = clamp(Math.trunc(s.defaultSlot), 0, 2, 0);
+  s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 2, 0);
+  s.cancelWindowMs = clamp(s.cancelWindowMs, 0, 10000, 2500);
+  s.ttsRate = clamp(s.ttsRate, 0.5, 2.5, 1);
+  s.ttsPitch = clamp(s.ttsPitch, 0.5, 2, 1);
+  s.ttsVolume = clamp(s.ttsVolume, 0, 1, 1);
+  if (!['tiny.en', 'base.en', 'small.en', 'medium.en'].includes(s.voiceModel)) s.voiceModel = 'small.en';
+  if (!['keep', 'clear-on-close'].includes(s.historyRetention)) s.historyRetention = 'keep';
+  s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50) : [];
+  s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500) : [];
+  s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000) : [];
+  for (const k of ['autoSend', 'holdToTalk', 'autoRead', 'adBlock', 'darkReader', 'cookieDismiss', 'startOnLogin', 'minimizeToTray', 'notifications']) s[k] = !!s[k];
+  return s;
+}
+class SettingsStore {
+  constructor(file) { this.file = file; this.data = sanitize(null); }
+  load() {
+    try { this.data = sanitize(JSON.parse(fs.readFileSync(this.file, 'utf8'))); }
+    catch (e) {
+      if (e.code !== 'ENOENT') { // keep corrupt file for diagnosis, start safe
+        try { fs.renameSync(this.file, this.file + '.corrupt-' + Date.now()); } catch {}
+      }
+      this.data = sanitize(null);
+    }
+    return this.data;
+  }
+  save(patch) {
+    if (patch) this.data = sanitize({ ...this.data, ...patch });
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const tmp = this.file + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2));
+    fs.renameSync(tmp, this.file); // atomic: a crash never half-writes settings
+    return this.data;
+  }
+}
+module.exports = { DEFAULTS, sanitize, SettingsStore };

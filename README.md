@@ -1,0 +1,70 @@
+# Muse Number Three Plus Three
+
+Desktop Buddy grown up. Three Muse sessions in one window, a Surf Fed
+browser mode inside the same app, local voice dictation, and text to speech.
+
+![App icon](assets/icon.png)
+
+## What it does
+
+- **Muse mode.** Muse Number 3, 2, and 1 in one window, order 3-2-1,
+  Muse Number 3 first. Each Muse has its own persistent login. Hidden
+  Muses stay loaded. Switching never reloads and never signs you out.
+  Upgrading from Desktop Buddy keeps your existing logins.
+- **Surf Fed mode.** A real browser inside the app: tabs, address bar with
+  search, back, forward, reload, bookmarks, history, reader view, find in
+  page, zoom, built in ad and tracker blocker, optional dark reader.
+  Every ordinary link clicked in Muse mode opens as a Surf Fed tab inside
+  the app. Nothing ordinary kicks you out to another browser. Sign in
+  popups open inside the app with the right session so connecting accounts
+  completes.
+- **Voice dictation.** Press Dictate or Ctrl+Alt+Space, talk, words land in
+  the voice bar. Transcription runs on your computer with a local Whisper
+  model. No account, no cloud, no rate limit. The model downloads once on
+  first use, after that it is fully offline. Say **send it**, **new line**,
+  **scratch that**, **switch to Surf Fed**, **switch to Muse**,
+  **read that**, **stop reading**, **scroll down**, **go back**,
+  **new tab**, **bookmark this**. A command must be the whole utterance,
+  and send, clear, and close tab wait through a cancel window first.
+- **Text to speech.** Read that reads the latest reply or selected text
+  aloud, with voice picker, speed, pause, resume, and stop. Code blocks
+  and raw links are skipped.
+- **Proper desktop behavior.** Settings, window and tab memory, crash
+  restore, tray icon, notifications, single instance, downloads quarantine
+  with SHA-256 and a hard warning on program files, per site permission
+  prompts in Surf Fed, microphone only when you start dictation.
+
+## Install (Windows)
+
+Download the Setup file from Releases and run it. This build is
+**unsigned**, so Windows SmartScreen will warn. Choose **More info**, then
+**Run anyway**. A Portable file is also provided for no-install use.
+Installing a newer version over the old one keeps logins and settings.
+
+First dictation downloads the voice model once (small.en, about 486 MB).
+Smaller and bigger models are in Settings.
+
+## Build from source
+
+```
+npm install
+npm test
+npm run check-icons
+npm start
+npm run dist:win
+```
+
+The voice sidecar is built in CI with PyInstaller and shipped through
+electron-builder extraResources. For local development, point
+`M3P3_VOICE_PYTHON` at a Python with faster-whisper installed.
+
+## Privacy
+
+Muse logins, Surf Fed browsing, bookmarks, history, and settings stay on
+your computer in separate session partitions. Dictation audio is
+transcribed locally and deleted. Logs are local, capped, and contain no
+transcripts or secrets. No third party extensions, nobody uploads anything.
+
+## License
+
+MIT. Built by Git-FED.

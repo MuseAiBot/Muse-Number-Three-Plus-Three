@@ -1,0 +1,57 @@
+'use strict';
+// Voice command parser. A command must be the WHOLE utterance.
+// "please send it to Muse Two" is dictation, never a command.
+const COMMANDS = new Map([
+  ['send it', { type: 'send' }],
+  ['send', { type: 'send' }],
+  ['new line', { type: 'newline' }],
+  ['new paragraph', { type: 'paragraph' }],
+  ['scratch that', { type: 'clear' }],
+  ['clear that', { type: 'clear' }],
+  ['switch to surf fed', { type: 'mode', mode: 'surf' }],
+  ['surf fed mode', { type: 'mode', mode: 'surf' }],
+  ['switch to muse', { type: 'mode', mode: 'muse' }],
+  ['muse mode', { type: 'mode', mode: 'muse' }],
+  ['switch to muse three', { type: 'slot', index: 0 }],
+  ['switch to muse 3', { type: 'slot', index: 0 }],
+  ['switch to muse two', { type: 'slot', index: 1 }],
+  ['switch to muse 2', { type: 'slot', index: 1 }],
+  ['switch to muse one', { type: 'slot', index: 2 }],
+  ['switch to muse 1', { type: 'slot', index: 2 }],
+  ['read that', { type: 'read' }],
+  ['read it back', { type: 'read' }],
+  ['stop reading', { type: 'stop-reading' }],
+  ['stop listening', { type: 'stop-listening' }],
+  ['scroll down', { type: 'scroll', direction: 1 }],
+  ['scroll up', { type: 'scroll', direction: -1 }],
+  ['go back', { type: 'back' }],
+  ['go forward', { type: 'forward' }],
+  ['new tab', { type: 'new-tab' }],
+  ['close tab', { type: 'close-tab' }],
+  ['bookmark this', { type: 'bookmark' }],
+]);
+function normalize(text) {
+  return String(text || '').trim().toLowerCase().replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
+}
+function parseCommand(text) {
+  const key = normalize(text);
+  if (!key) return null;
+  const hit = COMMANDS.get(key);
+  return hit ? { ...hit } : null;
+}
+// Destructive or sending commands get a cancel window before they fire.
+function needsCancelWindow(cmd) {
+  return !!cmd && (cmd.type === 'send' || cmd.type === 'clear' || cmd.type === 'close-tab');
+}
+const DICTIONARY = {
+  'git fed': 'Git-FED', 'get fed': 'Git-FED', 'fed promptly': 'FedPromptly',
+  'muse three': 'Muse3', 'surf fed': 'Surf Fed', 'sir fett': 'Surf Fed',
+};
+function applyDictionary(text) {
+  let out = String(text || '');
+  for (const [spoken, written] of Object.entries(DICTIONARY).sort((a, b) => b[0].length - a[0].length)) {
+    out = out.replace(new RegExp(`(?<!\\w)${spoken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\w)`, 'gi'), written);
+  }
+  return out;
+}
+module.exports = { parseCommand, needsCancelWindow, applyDictionary, normalize };

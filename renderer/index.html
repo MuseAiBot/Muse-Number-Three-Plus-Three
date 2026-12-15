@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:" />
+<title>Muse Number Three Plus Three</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">3<span class="plus">+</span>3</div>
+  <div class="mode-switch" role="tablist" aria-label="Mode">
+    <button id="mode-muse" class="mode is-active" type="button">Muse</button>
+    <button id="mode-surf" class="mode" type="button">Surf Fed</button>
+  </div>
+  <div id="surf-tools" hidden>
+    <button id="nav-back" type="button" title="Back">&#8592;</button>
+    <button id="nav-forward" type="button" title="Forward">&#8594;</button>
+    <button id="nav-reload" type="button" title="Reload">&#8635;</button>
+    <button id="nav-home" type="button" title="Home">&#8962;</button>
+    <input id="address" type="text" placeholder="Type a site or search" spellcheck="false" />
+    <button id="bookmark" type="button" title="Bookmark this page">&#9733;</button>
+    <button id="reader" type="button" title="Reader view">Reader</button>
+    <input id="find" type="text" placeholder="Find" spellcheck="false" />
+    <button id="zoom-out" type="button">A-</button>
+    <button id="zoom-in" type="button">A+</button>
+  </div>
+  <div class="spacer"></div>
+  <span id="ad-stats" title="Ads and trackers blocked in Surf Fed"></span>
+  <button id="panel-downloads" type="button">Downloads</button>
+  <button id="panel-library" type="button">Bookmarks</button>
+  <button id="panel-settings" type="button">Settings</button>
+</header>
+
+<div id="view-spacer" aria-hidden="true"></div>
+
+<section id="panel" hidden></section>
+<div id="notice" hidden></div>
+<div id="permission" hidden></div>
+
+<footer id="bottombar">
+  <div id="voice-row">
+    <button id="mic" type="button" title="Dictate (Ctrl+Alt+Space)">&#127908; Dictate</button>
+    <div id="level" aria-hidden="true"><div id="level-fill"></div></div>
+    <input id="transcript" type="text" placeholder="Dictated words land here. Say: send it, new line, scratch that, switch to Surf Fed, read that." spellcheck="true" />
+    <button id="insert" type="button">Insert</button>
+    <button id="send" type="button">Send</button>
+    <button id="cancel-action" type="button" hidden>Cancel</button>
+    <span id="countdown" hidden></span>
+  </div>
+  <div id="tts-row">
+    <button id="read" type="button">&#128266; Read that</button>
+    <button id="tts-pause" type="button">Pause</button>
+    <button id="tts-stop" type="button">Stop</button>
+    <select id="tts-voice" title="Reading voice"></select>
+    <label>Speed <input id="tts-rate" type="range" min="0.5" max="2.5" step="0.1" value="1" /></label>
+    <span id="voice-state">Mic off</span>
+  </div>
+  <nav id="tabbar" aria-label="Tabs"></nav>
+</footer>
+<script src="renderer.js"></script>
+</body>
+</html>

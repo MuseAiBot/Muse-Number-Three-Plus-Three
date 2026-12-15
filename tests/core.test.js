@@ -1,0 +1,52 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { parseCommand, needsCancelWindow, applyDictionary } = require('../src/lib/commands');
+const { normalizeInput } = require('../src/lib/url');
+const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload } = require('../src/lib/policy');
+const { sanitize } = require('../src/lib/settings');
+
+test('commands must be the whole utterance', () => {
+  assert.deepEqual(parseCommand('Send it.'), { type: 'send' });
+  assert.equal(parseCommand('please send it to Muse Two'), null);
+  assert.equal(parseCommand('the words send it appear here'), null);
+  assert.deepEqual(parseCommand('switch to Surf Fed'), { type: 'mode', mode: 'surf' });
+  assert.deepEqual(parseCommand('switch to muse 3'), { type: 'slot', index: 0 });
+  assert.equal(parseCommand(''), null);
+  assert.equal(needsCancelWindow(parseCommand('send it')), true);
+  assert.equal(needsCancelWindow(parseCommand('scroll down')), false);
+});
+test('dictionary fixes his names', () => {
+  assert.equal(applyDictionary('tell git fed and sir fett'), 'tell Git-FED and Surf Fed');
+});
+test('address bar normalization', () => {
+  assert.equal(normalizeInput('example.com').url, 'https://example.com/');
+  assert.equal(normalizeInput('localhost:3000').url, 'http://localhost:3000');
+  assert.match(normalizeInput('muse number three').url, /google\.com\/search/);
+  assert.equal(normalizeInput('javascript:alert(1)').blocked, true);
+  assert.equal(normalizeInput('file:///C:/secret').blocked, true);
+  assert.equal(normalizeInput('  '), null);
+  assert.ok(!normalizeInput('https://user:pass@example.com/').url.includes('pass'));
+});
+test('links open inside the app, auth popups keep session', () => {
+  assert.equal(classifyWindowOpen('https://example.com/a', 'foreground-tab').action, 'surf-tab');
+  assert.equal(classifyWindowOpen('https://github.com/Git-FED', 'foreground-tab').action, 'surf-tab');
+  assert.equal(classifyWindowOpen('https://accounts.google.com/o/oauth2/auth', 'new-window').action, 'auth-popup');
+  assert.equal(classifyWindowOpen('javascript:alert(1)').action, 'block');
+  assert.equal(classifyWindowOpen('mailto:a@b.com').action, 'prompt-external');
+  assert.equal(classifySlotNavigation('https://muse.ai/chat').action, 'allow');
+  assert.equal(classifySlotNavigation('https://example.com').action, 'surf-tab');
+  assert.equal(classifySlotNavigation('file:///etc/passwd').action, 'block');
+});
+test('dangerous downloads flagged', () => {
+  assert.equal(isDangerousDownload('setup.exe'), true);
+  assert.equal(isDangerousDownload('notes.pdf'), false);
+});
+test('settings sanitize clamps and defaults safe', () => {
+  const s = sanitize({ ttsRate: 9999, defaultSlot: 99, voiceModel: 'evil', surfTabs: [{ url: 'javascript:x' }] });
+  assert.equal(s.ttsRate, 2.5);
+  assert.equal(s.defaultSlot, 2);
+  assert.equal(s.voiceModel, 'small.en');
+  assert.equal(s.surfTabs.length, 0);
+  assert.equal(sanitize(null).mode, 'muse');
+});

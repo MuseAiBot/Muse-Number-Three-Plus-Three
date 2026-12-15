@@ -78,7 +78,8 @@ def transcribe(req):
         log(f"missing module: {exc.name}")
         return {"error": f"Voice engine is missing a part ({exc.name}). Reinstall the app."}
     except Exception as exc:  # every failure is a coded, readable error
-        log(f"transcribe failed: {exc}")
+        import traceback
+        log("transcribe failed: " + traceback.format_exc()[-1200:])
         return {"error": "Voice engine failed: " + str(exc).splitlines()[0][:160]}
     finally:
         if tmp and os.path.exists(tmp):

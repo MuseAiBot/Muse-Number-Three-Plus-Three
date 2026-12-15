@@ -74,8 +74,9 @@ def transcribe(req):
         if not text:
             return {"text": "", "reason": "no-speech"}
         return {"text": text}
-    except ModuleNotFoundError:
-        return {"error": "Voice engine is not installed in this build. The installer must include the voice sidecar."}
+    except ModuleNotFoundError as exc:
+        log(f"missing module: {exc.name}")
+        return {"error": f"Voice engine is missing a part ({exc.name}). Reinstall the app."}
     except Exception as exc:  # every failure is a coded, readable error
         log(f"transcribe failed: {exc}")
         return {"error": "Voice engine failed: " + str(exc).splitlines()[0][:160]}

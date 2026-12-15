@@ -32,6 +32,7 @@ const SLOTS = [
   { id: 5, label: 'Muse Number 5', partition: 'persist:muse5' },
   { id: 6, label: 'Muse Number 6', partition: 'persist:muse6' },
 ];
+const ALL_SLOT = SLOTS.length; // last tab: all Muses, three at a time
 const SURF_PARTITION = 'persist:surffed';
 const TOP_H = 54;
 let BOTTOM_H = 96;
@@ -46,7 +47,7 @@ try {
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, store = null, settings = null;
-let mode = 'muse', activeSlot = 0;
+let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
 let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1;
 let downloads = [], adStats = { blocked: 0, byHost: {} };
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
@@ -69,7 +70,7 @@ function persistSoon() {
   saveTimer = setTimeout(() => {
     if (!store || !win || win.isDestroyed()) return;
     store.save({
-      mode, activeSlot, activeSurfTab: Math.max(0, activeSurf),
+      mode, activeSlot, allPage, activeSurfTab: Math.max(0, activeSurf),
       window: win.getBounds(),
       surfTabs: surfTabs.map((t) => ({ url: t.url, title: t.title })).filter((t) => /^https?:/.test(t.url)),
     });
@@ -84,8 +85,17 @@ function layout() {
   if (!win || win.isDestroyed()) return;
   const b = viewBounds(), hidden = { x: 0, y: TOP_H, width: 0, height: 0 };
   slotViews.forEach((v, i) => {
-    const show = mode === 'muse' && i === activeSlot;
-    v.setBounds(show ? b : hidden);
+    let show = false, bounds = hidden;
+    if (mode === 'muse' && activeSlot === ALL_SLOT) {
+      // All Muses: three side by side, scroll pages by three.
+      const start = allPage * 3;
+      if (i >= start && i < start + 3) {
+        const gap = 4, w = Math.floor((b.width - gap * 2) / 3);
+        show = true;
+        bounds = { x: b.x + (i - start) * (w + gap), y: b.y, width: w, height: b.height };
+      }
+    } else if (mode === 'muse' && i === activeSlot) { show = true; bounds = b; }
+    v.setBounds(bounds);
     if (v.setVisible) v.setVisible(show);
   });
   surfTabs.forEach((t, i) => {
@@ -104,12 +114,15 @@ function removeView(view) {
   try { view.webContents.close(); } catch {}
 }
 function activeWebContents() {
-  if (mode === 'muse') return slotViews[activeSlot] && slotViews[activeSlot].webContents;
+  if (mode === 'muse') {
+    const i = activeSlot === ALL_SLOT ? lastSingleSlot : activeSlot;
+    return slotViews[i] && slotViews[i].webContents;
+  }
   const t = surfTabs[activeSurf]; return t && t.view.webContents;
 }
 function statePayload() {
   return {
-    mode, activeSlot, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
+    mode, activeSlot, allPage, allSlot: ALL_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
     surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading })),
     activeSurf, settings, downloads, adStats,
     version: app.getVersion(),
@@ -364,7 +377,8 @@ async function insertText(text) {
 function createWindow() {
   store = new SettingsStore(userFile('settings.json'));
   settings = store.load();
-  mode = settings.mode; activeSlot = settings.activeSlot;
+  mode = settings.mode; activeSlot = settings.activeSlot; allPage = settings.allPage || 0;
+  lastSingleSlot = activeSlot === ALL_SLOT ? allPage * 3 : activeSlot;
   const saved = settings.window;
   win = new BrowserWindow({
     width: (saved && saved.width) || 1400, height: (saved && saved.height) || 900,
@@ -421,8 +435,9 @@ function setupTray() {
       { type: 'separator' },
       ...SLOTS.map((slot, i) => ({
         label: slot.label,
-        click: () => { activeSlot = i; mode = 'muse'; win.show(); win.focus(); layout(); pushState(); },
+        click: () => { activeSlot = i; lastSingleSlot = i; mode = 'muse'; win.show(); win.focus(); layout(); pushState(); },
       })),
+      { label: 'All Muses (three at a time)', click: () => { activeSlot = ALL_SLOT; mode = 'muse'; win.show(); win.focus(); layout(); pushState(); } },
       { type: 'separator' },
       { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } },
     ]));
@@ -444,7 +459,19 @@ app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) creat
 function guard(event) { return win && event.sender === win.webContents; }
 ipcMain.handle('get-state', (e) => guard(e) ? statePayload() : null);
 ipcMain.on('set-mode', (e, m) => { if (guard(e)) setMode(m); });
-ipcMain.on('switch-slot', (e, i) => { if (guard(e) && Number.isInteger(i) && i >= 0 && i < SLOTS.length) { activeSlot = i; mode = 'muse'; layout(); pushState(); } });
+ipcMain.on('switch-slot', (e, i) => {
+  if (guard(e) && Number.isInteger(i) && i >= 0 && i <= ALL_SLOT) {
+    activeSlot = i; if (i < ALL_SLOT) lastSingleSlot = i;
+    mode = 'muse'; layout(); pushState();
+  }
+});
+ipcMain.on('all-page', (e, delta) => {
+  if (!guard(e)) return;
+  allPage = Math.max(0, Math.min(1, allPage + (delta > 0 ? 1 : -1)));
+  activeSlot = ALL_SLOT; mode = 'muse';
+  if (lastSingleSlot < allPage * 3 || lastSingleSlot >= allPage * 3 + 3) lastSingleSlot = allPage * 3;
+  layout(); pushState();
+});
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });
 ipcMain.on('surf-close', (e, i) => { if (guard(e)) closeSurfTab(i); });

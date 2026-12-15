@@ -15,7 +15,7 @@ const DEFAULTS = {
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
   downloadDir: '',
-  window: null, mode: 'muse', activeSlot: 0, surfTabs: [], activeSurfTab: 0,
+  window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [],
 };
 function clamp(n, lo, hi, fallback) {
@@ -26,7 +26,8 @@ function sanitize(raw) {
   s.defaultMode = s.defaultMode === 'surf' ? 'surf' : 'muse';
   s.mode = s.mode === 'surf' ? 'surf' : 'muse';
   s.defaultSlot = clamp(Math.trunc(s.defaultSlot), 0, 5, 0);
-  s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 5, 0);
+  s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 6, 0); // 6 = All Muses tab
+  s.allPage = clamp(Math.trunc(s.allPage), 0, 1, 0);
   s.cancelWindowMs = clamp(s.cancelWindowMs, 0, 10000, 2500);
   s.ttsRate = clamp(s.ttsRate, 0.5, 2.5, 1);
   s.ttsPitch = clamp(s.ttsPitch, 0.5, 2, 1);

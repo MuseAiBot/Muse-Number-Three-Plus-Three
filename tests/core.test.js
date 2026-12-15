@@ -16,6 +16,9 @@ test('commands must be the whole utterance', () => {
   assert.deepEqual(parseCommand('switch to muse 5'), { type: 'slot', index: 4 });
   assert.deepEqual(parseCommand('switch to muse number six'), { type: 'slot', index: 5 });
   assert.equal(parseCommand('please switch to muse six'), null);
+  assert.deepEqual(parseCommand('show all muses'), { type: 'slot', index: 6 });
+  assert.deepEqual(parseCommand('next three'), { type: 'all-page', delta: 1 });
+  assert.deepEqual(parseCommand('previous three muses'), { type: 'all-page', delta: -1 });
   assert.equal(parseCommand(''), null);
   assert.equal(needsCancelWindow(parseCommand('send it')), true);
   assert.equal(needsCancelWindow(parseCommand('scroll down')), false);

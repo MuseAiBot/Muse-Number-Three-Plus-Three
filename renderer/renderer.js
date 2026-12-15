@@ -25,6 +25,27 @@ function render(s) {
       b.onclick = () => buddy.switchSlot(i);
       bar.appendChild(b);
     });
+    const all = document.createElement('button');
+    all.className = 'tab' + (s.activeSlot === s.allSlot ? ' is-active' : '');
+    all.textContent = 'All Muses';
+    all.title = 'All six Muses, three at a time. Scroll on this bar to move by three.';
+    all.onclick = () => buddy.switchSlot(s.allSlot);
+    bar.appendChild(all);
+    if (s.activeSlot === s.allSlot) {
+      const prev = document.createElement('button');
+      prev.className = 'tab'; prev.style.flex = '0 0 44px'; prev.textContent = '<';
+      prev.title = 'Previous three Muses'; prev.disabled = s.allPage === 0;
+      prev.onclick = () => buddy.allPage(-1);
+      const label = document.createElement('button');
+      label.className = 'tab is-active'; label.style.flex = '0 0 150px';
+      label.textContent = s.allPage === 0 ? 'Showing 3 - 2 - 1' : 'Showing 4 - 5 - 6';
+      label.title = 'Scroll to move by three';
+      const next = document.createElement('button');
+      next.className = 'tab'; next.style.flex = '0 0 44px'; next.textContent = '>';
+      next.title = 'Next three Muses'; next.disabled = s.allPage === 1;
+      next.onclick = () => buddy.allPage(1);
+      bar.append(prev, label, next);
+    }
   } else {
     s.surfTabs.forEach((tab, i) => {
       const b = document.createElement('button');
@@ -51,6 +72,17 @@ function render(s) {
   reportChromeHeight();
 }
 buddy.onState(render);
+// Scroll by three: wheel over the tab bar while All Muses is open pages
+// 3-2-1 to 4-5-6 and back. One page per scroll gesture.
+let allWheelAt = 0;
+$('tabbar').addEventListener('wheel', (e) => {
+  if (!state || state.mode !== 'muse' || state.activeSlot !== state.allSlot) return;
+  e.preventDefault();
+  const now = Date.now();
+  if (now - allWheelAt < 450) return;
+  allWheelAt = now;
+  buddy.allPage(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1);
+}, { passive: false });
 buddy.onNotice(notice);
 buddy.getState().then((s) => { if (s) render(s); });
 window.addEventListener('resize', reportChromeHeight);
@@ -188,6 +220,7 @@ function runCommand(cmd) {
     case 'paragraph': $('transcript').value += '\n\n'; break;
     case 'mode': buddy.setMode(cmd.mode); break;
     case 'slot': buddy.switchSlot(cmd.index); break;
+    case 'all-page': buddy.allPage(cmd.delta); break;
     case 'read': $('read').click(); break;
     case 'stop-reading': $('tts-stop').click(); break;
     case 'stop-listening': stopDictation(); break;
@@ -270,7 +303,7 @@ $('panel-settings').onclick = () => {
     </select></label>
     <div class="row"><span>Version ${esc(state.version)}. Unsigned build: Windows shows SmartScreen, choose More info, then Run anyway.</span></div>
     <div class="row"><button id="set-update">Check for updates</button><button id="set-clear-surf">Clear Surf Fed site data</button></div>
-    <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1 to Ctrl+6 switch Muse by number.</span></div>`);
+    <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1 to Ctrl+6 switch Muse by number, All Muses tab shows three at a time and scrolls by three.</span></div>`);
   document.querySelectorAll('[data-set]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.set]: el.checked }));
   document.querySelectorAll('[data-set-sel]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.setSel]: el.value }));
   document.querySelectorAll('[data-set-num]').forEach((el) => el.onchange = () => buddy.saveSettings({ cancelWindowMs: Number(el.value) * 1000 }));

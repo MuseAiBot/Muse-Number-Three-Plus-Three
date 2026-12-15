@@ -9,7 +9,9 @@ browser mode inside the same app, local voice dictation, and text to speech.
 
 - **Muse mode.** All six Muses in one window, order 3-2-1-4-5-6,
   Muse Number 3 first. Switch by tab, by voice (switch to Muse Four),
-  or Ctrl+1 through Ctrl+6 for that Muse number. Each Muse has its own persistent login. Hidden
+  or Ctrl+1 through Ctrl+6 for that Muse number. The last tab, **All
+  Muses**, shows three side by side and scrolls by three: 3-2-1, then
+  4-5-6. Scroll on the tab bar, use the arrow buttons, or say next three. Each Muse has its own persistent login. Hidden
   Muses stay loaded. Switching never reloads and never signs you out.
   Upgrading from Desktop Buddy keeps your existing logins.
 - **Surf Fed mode.** A real browser inside the app: tabs, address bar with

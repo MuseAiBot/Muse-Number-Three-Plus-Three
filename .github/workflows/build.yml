@@ -31,8 +31,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install "faster-whisper==1.1.1" "pyinstaller==6.11.1"
-          pyinstaller --onedir --console --name voice-sidecar --distpath build/voice --workpath build/pyi-work --specpath build voice/sidecar.py
+          pyinstaller --onedir --console --name voice-sidecar --distpath build/voice --workpath build/pyi-work --specpath build --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all tokenizers voice/sidecar.py
           ls build/voice
+      - name: Prove dictation transcribes real speech (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $synth.SetOutputToWaveFile("$PWD\build\voice-test.wav")
+          $synth.Speak("Git Fed dictate test. Switch to Muse six.")
+          $synth.Dispose()
+          python scripts/voice-smoke.py build/voice/voice-sidecar/voice-sidecar.exe build/voice-test.wav
       - name: Package app (unsigned)
         run: npx electron-builder --publish never
       - name: Checksums

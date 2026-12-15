@@ -30,9 +30,9 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "faster-whisper==1.1.1" "numpy==1.26.4" "requests" "huggingface_hub==0.26.5" "av==14.2.0" "ctranslate2==4.5.0" "tokenizers==0.21.0" "onnxruntime==1.20.1" "pyinstaller==6.11.1"
+          python -m pip install "faster-whisper==1.1.1" "numpy==1.26.4" "requests" "huggingface_hub==0.26.5" "av==14.2.0" "ctranslate2==4.5.0" "tokenizers==0.21.0" "onnxruntime==1.20.1" "setuptools==75.8.0" "pyinstaller==6.11.1"
           python -m pip list | grep -iE "faster|ctranslate|hugging|tokenizers|numpy|requests|^av "
-          pyinstaller --onedir --console --name voice-sidecar --distpath build/voice --workpath build/pyi-work --specpath build --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all tokenizers --collect-all numpy --collect-all requests --collect-all huggingface_hub voice/sidecar.py
+          pyinstaller --onedir --console --name voice-sidecar --distpath build/voice --workpath build/pyi-work --specpath build --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all tokenizers --collect-all numpy --collect-all requests --collect-all huggingface_hub --collect-all setuptools voice/sidecar.py
           ls build/voice
       - name: Prove dictation transcribes real speech (Windows)
         if: runner.os == 'Windows'

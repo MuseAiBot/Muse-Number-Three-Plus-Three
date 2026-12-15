@@ -36,7 +36,7 @@ def main():
         text=True,
         timeout=600,
     )
-    print("sidecar stderr tail:", proc.stderr[-500:])
+    print("sidecar stderr tail:", proc.stderr[-3000:])
     lines = [line for line in proc.stdout.splitlines() if line.strip()]
     assert len(lines) >= 2, f"expected 2 replies, got: {proc.stdout!r}"
     ping = json.loads(lines[0])

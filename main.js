@@ -112,6 +112,11 @@ function layout() {
     t.view.setBounds(bounds);
     if (t.view.setVisible) t.view.setVisible(show);
   });
+  if (socialView) {
+    const show = mode === 'social';
+    socialView.setBounds(show ? b : hidden);
+    if (socialView.setVisible) socialView.setVisible(show);
+  }
 }
 const USE_WEB_CONTENTS_VIEW = ELECTRON_MAJOR >= 30;
 function addView(view) {
@@ -127,6 +132,7 @@ function activeWebContents() {
     const i = activeSlot === ALL_SLOT ? lastSingleSlot : activeSlot;
     return slotViews[i] && slotViews[i].webContents;
   }
+  if (mode === 'social') return socialView && socialView.webContents;
   const t = surfTabs[activeSurf]; return t && t.view.webContents;
 }
 function statePayload() {
@@ -256,8 +262,16 @@ function injectSurfExtras(wc) {
       if (btn) btn.click(); })()`).catch(() => {});
   }
 }
+function ensureSocialView() {
+  if (socialView) return;
+  socialView = makeView('persist:social');
+  addView(socialView);
+  attachRouting(socialView.webContents, 'surf-tab');
+  socialView.webContents.loadURL('https://www.fedpromptly.com/social');
+}
 function setMode(next) {
-  mode = next === 'surf' ? 'surf' : 'muse';
+  mode = ['surf', 'social'].includes(next) ? next : 'muse';
+  if (mode === 'social') ensureSocialView();
   if (mode === 'surf' && !surfTabs.length) openSurfTab('https://www.google.com', false);
   layout(); pushState();
 }
@@ -677,6 +691,27 @@ ipcMain.handle('notes-export', async (e, { format, title, body }) => {
   } catch (err) {
     return { error: 'Could not save: ' + err.message };
   }
+});
+ipcMain.handle('health-check', async (e) => {
+  if (!guard(e)) return [];
+  const targets = [
+    ['Muse', 'https://muse.ai'],
+    ['FedPromptly', 'https://www.fedpromptly.com'],
+    ['MuseAi Social', 'https://www.fedpromptly.com/social'],
+    ['Gmail', 'https://mail.google.com'],
+    ['YouTube', 'https://www.youtube.com'],
+  ];
+  const results = [];
+  for (const [name, url] of targets) {
+    const started = Date.now();
+    try {
+      const res = await fetch(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(10000) });
+      results.push({ name, url, ok: res.status < 500, status: res.status, ms: Date.now() - started });
+    } catch (err) {
+      results.push({ name, url, ok: false, status: 0, ms: Date.now() - started, error: String(err.message || err).slice(0, 80) });
+    }
+  }
+  return results;
 });
 ipcMain.handle('screenshot', async (e) => {
   if (!guard(e)) return { error: 'denied' };

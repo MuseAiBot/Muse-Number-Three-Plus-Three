@@ -24,7 +24,7 @@ function clamp(n, lo, hi, fallback) {
 function sanitize(raw) {
   const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
   s.defaultMode = s.defaultMode === 'surf' ? 'surf' : 'muse';
-  s.mode = s.mode === 'surf' ? 'surf' : 'muse';
+  s.mode = ['surf', 'social'].includes(s.mode) ? s.mode : 'muse';
   s.defaultSlot = clamp(Math.trunc(s.defaultSlot), 0, 5, 0);
   s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 6, 0); // 6 = All Muses tab
   s.allPage = clamp(Math.trunc(s.allPage), 0, 1, 0);

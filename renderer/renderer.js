@@ -23,6 +23,7 @@ function render(s) {
   state = s;
   $('mode-muse').classList.toggle('is-active', s.mode === 'muse');
   $('mode-surf').classList.toggle('is-active', s.mode === 'surf');
+  $('mode-social').classList.toggle('is-active', s.mode === 'social');
   $('surf-tools').hidden = s.mode !== 'surf';
   $('ad-stats').textContent = s.settings.adBlock ? `${s.adStats.blocked} blocked` : '';
   const bar = $('tabbar'); bar.innerHTML = '';
@@ -109,6 +110,7 @@ window.addEventListener('resize', reportChromeHeight);
 
 $('mode-muse').onclick = () => buddy.setMode('muse');
 $('mode-surf').onclick = () => buddy.setMode('surf');
+$('mode-social').onclick = () => buddy.setMode('social');
 $('nav-back').onclick = () => buddy.surfNav('back');
 $('nav-forward').onclick = () => buddy.surfNav('forward');
 $('nav-reload').onclick = () => buddy.surfNav('reload');
@@ -333,6 +335,8 @@ const PALETTE_COMMANDS = [
   ['Previous three Muses', () => buddy.allPage(-1)],
   ['Surf Fed mode', () => buddy.setMode('surf')],
   ['Muse mode', () => buddy.setMode('muse')],
+  ['MuseAi Social mode', () => buddy.setMode('social')],
+  ['Access health check', () => runHealthCheck()],
   ['Reader on or off', () => buddy.reader()],
   ['Split view on or off', () => $('split').click()],
   ['Screenshot to notepad', () => $('shot').click()],
@@ -451,7 +455,10 @@ function renderRightBar() {
     ${check('adBlock', 'Ad and tracker blocker')}
     ${check('darkReader', 'Dark reader')}
     ${check('cookieDismiss', 'Cookie banner dismissal (clicks accept)')}
-    <div class="row"><span>Reader view lives on the top bar and toggles off with Undo reader or Esc.</span></div>`;
+    <div class="row"><span>Reader view lives on the top bar and toggles off with Undo reader or Esc.</span></div>
+    <h2 style="margin-top:16px">Access health</h2>
+    <div id="health-list"><div class="row"><span>Not checked yet this session.</span></div></div>
+    <div class="row"><button id="health-run">Check access now</button></div>`;
   const notes = $('notes');
   const saveNotes = (patch) => {
     const noteTabs = state.settings.noteTabs.map((n, i) => i === active
@@ -515,6 +522,22 @@ function renderRightBar() {
     notice(r.truncated ? 'Imported, trimmed to the 50,000 character tab limit.' : 'Imported into a new note tab.');
   };
   el.querySelectorAll('[data-ext]').forEach((input) => input.onchange = () => buddy.saveSettings({ [input.dataset.ext]: input.checked }));
+  $('health-run').onclick = runHealthCheck;
+  if (lastHealth) renderHealth(lastHealth);
+}
+let lastHealth = null;
+function renderHealth(results) {
+  const el = $('health-list');
+  if (!el) return;
+  el.innerHTML = results.map((r) =>
+    `<div class="row"><span>${r.ok ? '🟢' : '🔴'} ${esc(r.name)}</span><span>${r.ok ? r.status + ' in ' + r.ms + 'ms' : esc(r.error || 'down')}</span></div>`).join('')
+    + `<div class="row"><span>Checked ${new Date().toLocaleTimeString()}</span></div>`;
+}
+async function runHealthCheck() {
+  const el = $('health-list');
+  if (el) el.innerHTML = '<div class="row"><span>Checking...</span></div>';
+  lastHealth = await buddy.healthCheck();
+  renderHealth(lastHealth);
 }
 $('left-toggle').onclick = () => {
   $('leftbar').hidden = !$('leftbar').hidden;

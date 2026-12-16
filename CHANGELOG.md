@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.0
+- Batch 2: MuseAi Social mode, third mode beside Muse and Surf Fed, own saved session. Access health board in the extensions bar: Muse, FedPromptly, MuseAi Social, Gmail, YouTube, status and response time.
+
 ## 1.3.0
 - Batch 1: split view in Surf Fed (two pages side by side, toggle), screenshot to notepad (page shot saved, note tab created with title, link, and file), command palette on Ctrl+K.
 - BUILD-TRACKER.md tracks every version, additions, proof, and known issues.

@@ -72,7 +72,7 @@ issues, they get written here so the next build fixes the right thing.
 - Six-color palette per theme, flowing bars, per-Muse tab colors, distinct mode buttons, layered panel glow, palette-colored commands, gradient scrollbar.
 - New themes: Rainbow Riot, Sunset Drive, Candy Arcade. Thirteen total.
 - Effects: hover lift/glow, click ripple, focus rings, panel slide-in, notice pop, animated Theme button/cards, Settings toggle, reduced-motion respected.
-- Proof: recorded after build.
+- Proof: tests 17/17, screenshot-checked Rainbow Riot/Cyberpunk/Sunset Drive/Candy Arcade with per-tab colors visible, Windows run 49835686214 green including dictation gate, release v1.8.0 read back. Setup 162,658,833 bytes SHA-256 6b87adcf, Portable 162,412,600 SHA-256 df5b1736.
 
 ## v1.7.0 cool themes (2026-12-16)
 - Git-FED asked to add cool themes. Added ten persistent themes with Theme button cycling, Settings swatch picker, Ctrl+K commands, and voice commands. Whole chrome recolors, Matrix also switches to monospace with scanlines, Cyberpunk gets uppercase neon chrome.

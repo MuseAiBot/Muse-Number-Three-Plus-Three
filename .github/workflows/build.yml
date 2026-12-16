@@ -51,7 +51,7 @@ jobs:
         run: |
           cd dist
           ls -la
-          ls *.exe *.dmg *.AppImage >/dev/null 2>&1 || { echo 'No installer produced'; exit 1; }; if command -v sha256sum >/dev/null; then sha256sum *.exe *.dmg *.AppImage 2>/dev/null > SHA256SUMS.txt;
+          found=0; for f in *.exe *.dmg *.AppImage; do [ -e "$f" ] && found=1; done; [ "$found" = 1 ] || { echo 'No installer produced'; exit 1; }; if command -v sha256sum >/dev/null; then sha256sum *.exe *.dmg *.AppImage 2>/dev/null > SHA256SUMS.txt;
           else shasum -a 256 *.dmg > SHA256SUMS.txt; fi
           cat SHA256SUMS.txt || true
       - uses: actions/upload-artifact@v4

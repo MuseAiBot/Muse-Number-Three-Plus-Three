@@ -69,7 +69,7 @@ issues, they get written here so the next build fixes the right thing.
 ## v1.7.0 cool themes (2026-12-16)
 - Git-FED asked to add cool themes. Added ten persistent themes with Theme button cycling, Settings swatch picker, Ctrl+K commands, and voice commands. Whole chrome recolors, Matrix also switches to monospace with scanlines, Cyberpunk gets uppercase neon chrome.
 - Also added on his order: custom All Muses set, any three in any order (3-5-6, 1-5-3, 2-6-1), Showing dropdowns swap duplicates, next/previous swaps to the other three, voice set/swap commands, saved across restarts.
-- Proof: recorded after build.
+- Proof: tests 16/16, themes screenshot-checked (FED Red, Cyberpunk, Matrix, Vaporwave), custom Showing 3-5-6 screenshot-checked, Windows run 49826085340 green including dictation gate, release v1.7.0 read back. Setup 162,656,464 bytes SHA-256 5f4864a6, Portable 162,410,223 SHA-256 5811731a.
 
 ## Batches ordered 2026-12-15, all of the list, in batches
 - Batch 1 v1.3.0: split view, screenshot to notepad, command palette. SHIPPED.

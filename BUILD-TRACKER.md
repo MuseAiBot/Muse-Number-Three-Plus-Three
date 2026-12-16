@@ -33,6 +33,13 @@ issues, they get written here so the next build fixes the right thing.
 - Portable 162,424,427 bytes SHA-256 4f0810dff1ea602073a3f8a22a9f10d4ea6ebe0b0ae4922fcdba96a5b1fd3f40
 - Issues: none reported yet.
 
+## v1.4.0 Batch 2 (2026-12-15)
+- Added: MuseAi Social mode with own session, access health board.
+- Proof: tests 10/10, run 49696040145 success including dictation gate.
+- Setup 162,671,398 bytes SHA-256 0acac7fc9bce872cc81b22ae44e85bbb6c501624ee93c12546b98fdf73dabb1a
+- Portable 162,425,124 bytes SHA-256 c61b9cfe4ac15e16697aa31a7cdc919479e2df2bd39b94cf3cc64b98087aaaa8
+- Issues: none reported yet.
+
 ## Batches ordered 2026-12-15, all of the list, in batches
 - Batch 1 v1.3.0: split view, screenshot to notepad, command palette.
 - Batch 2: MuseAi Social mode, access health board.

@@ -26,6 +26,13 @@ issues, they get written here so the next build fixes the right thing.
 - Known unverified: his real microphone, live Muse sign-ins 4/5/6, SmartScreen/antivirus,
   tray/hotkey on his Windows, PDF import on complex PDFs, auto-read reply detection.
 
+## v1.3.0 Batch 1 (2026-12-15)
+- Added: split view, screenshot to notepad, Ctrl+K command palette, this tracker.
+- Proof: tests 10/10, run 49694682117 success including dictation gate.
+- Setup 162,670,711 bytes SHA-256 c171f0ed4a2947cc0182cd828b7165e442772bd69a5523cd815ed2b0dc00b842
+- Portable 162,424,427 bytes SHA-256 4f0810dff1ea602073a3f8a22a9f10d4ea6ebe0b0ae4922fcdba96a5b1fd3f40
+- Issues: none reported yet.
+
 ## Batches ordered 2026-12-15, all of the list, in batches
 - Batch 1 v1.3.0: split view, screenshot to notepad, command palette.
 - Batch 2: MuseAi Social mode, access health board.

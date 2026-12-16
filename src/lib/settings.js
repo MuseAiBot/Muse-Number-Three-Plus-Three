@@ -14,7 +14,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow', notes: '', splitView: false, noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
+  downloadDir: '', tabAnimation: 'glow', notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
@@ -57,6 +57,15 @@ function sanitize(raw) {
   s.notes = s.noteTabs[s.activeNoteTab].body;
   s.splitView = !!s.splitView;
   s.leftBar = !!s.leftBar; s.rightBar = !!s.rightBar;
+  s.posterQueue = Array.isArray(s.posterQueue) ? s.posterQueue.filter((q) => q && typeof q === 'object').slice(0, 100).map((q, i) => ({
+    id: String(q.id || 'post-' + i), title: String(q.title || 'Untitled post').slice(0, 200),
+    body: String(q.body || '').slice(0, 5000), platforms: String(q.platforms || '').slice(0, 200),
+    status: ['waiting', 'approved', 'rejected'].includes(q.status) ? q.status : 'waiting',
+  })) : [];
+  s.relayInbox = Array.isArray(s.relayInbox) ? s.relayInbox.filter((m) => m && typeof m === 'object').slice(0, 200).map((m, i) => ({
+    id: String(m.id || 'msg-' + i), from: String(m.from || 'unknown').slice(0, 80),
+    body: String(m.body || '').slice(0, 5000), at: String(m.at || '').slice(0, 40), read: !!m.read,
+  })) : [];
   s.sitePermissions = s.sitePermissions && typeof s.sitePermissions === 'object' ? s.sitePermissions : {};
   for (const k of ['autoSend', 'holdToTalk', 'autoRead', 'adBlock', 'darkReader', 'cookieDismiss', 'startOnLogin', 'minimizeToTray', 'notifications']) s[k] = !!s[k];
   return s;

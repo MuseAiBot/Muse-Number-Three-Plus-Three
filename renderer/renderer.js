@@ -428,6 +428,36 @@ function renderLeftBar() {
   el.querySelectorAll('[data-left-open]').forEach((b) => b.onclick = () => buddy.surfNew(b.dataset.leftOpen));
 }
 let notesSaveTimer = null;
+function renderPoster() {
+  const el = $('poster-list'); if (!el) return;
+  const q = state.settings.posterQueue;
+  el.innerHTML = q.length ? q.map((post) =>
+    `<div class="row"><span><strong>${esc(post.title)}</strong> [${esc(post.status)}]<br><small>${esc(post.platforms)}</small><br>${esc(post.body.slice(0, 160))}</span>
+     ${post.status === 'waiting' ? `<button data-poster-approve="${esc(post.id)}">Approve</button><button data-poster-reject="${esc(post.id)}">Reject</button>` : ''}
+     <button data-poster-delete="${esc(post.id)}">Delete</button></div>`).join('')
+    : '<div class="row"><span>No posts waiting.</span></div>';
+  const setStatus = (id, status) => buddy.saveSettings({
+    posterQueue: state.settings.posterQueue.map((post) => post.id === id ? { ...post, status } : post) });
+  el.querySelectorAll('[data-poster-approve]').forEach((b) => b.onclick = () => { setStatus(b.dataset.posterApprove, 'approved'); notice('Approved. It posts through your Poster pipeline, not from here.'); });
+  el.querySelectorAll('[data-poster-reject]').forEach((b) => b.onclick = () => setStatus(b.dataset.posterReject, 'rejected'));
+  el.querySelectorAll('[data-poster-delete]').forEach((b) => b.onclick = () =>
+    buddy.saveSettings({ posterQueue: state.settings.posterQueue.filter((post) => post.id !== b.dataset.posterDelete) }));
+}
+function renderRelay() {
+  const el = $('relay-list'); if (!el) return;
+  const inbox = state.settings.relayInbox;
+  el.innerHTML = inbox.length ? inbox.slice(0, 20).map((m) =>
+    `<div class="row"><span>${m.read ? '' : '<strong>NEW </strong>'}<strong>${esc(m.from)}</strong><br>${esc(m.body.slice(0, 200))}</span>
+     <button data-relay-insert="${esc(m.id)}">Insert</button>
+     <button data-relay-read="${esc(m.id)}">${m.read ? 'Unread' : 'Read'}</button></div>`).join('')
+    : '<div class="row"><span>Inbox empty.</span></div>';
+  el.querySelectorAll('[data-relay-read]').forEach((b) => b.onclick = () => buddy.saveSettings({
+    relayInbox: state.settings.relayInbox.map((m) => m.id === b.dataset.relayRead ? { ...m, read: !m.read } : m) }));
+  el.querySelectorAll('[data-relay-insert]').forEach((b) => b.onclick = async () => {
+    const m = state.settings.relayInbox.find((x) => x.id === b.dataset.relayInsert);
+    if (m) notice(await buddy.insertText(m.body) ? 'Relay message inserted.' : 'Click into a Muse message box first.');
+  });
+}
 function renderRightBar() {
   const el = $('rightbar');
   const s = state.settings;
@@ -458,7 +488,19 @@ function renderRightBar() {
     <div class="row"><span>Reader view lives on the top bar and toggles off with Undo reader or Esc.</span></div>
     <h2 style="margin-top:16px">Access health</h2>
     <div id="health-list"><div class="row"><span>Not checked yet this session.</span></div></div>
-    <div class="row"><button id="health-run">Check access now</button></div>`;
+    <div class="row"><button id="health-run">Check access now</button></div>
+    <h2 style="margin-top:16px">Poster approvals</h2>
+    <div id="poster-list"></div>
+    <div class="row"><input id="poster-title" type="text" placeholder="Post title" style="flex:1"></div>
+    <textarea id="poster-body" placeholder="Post text waiting for your approval" style="width:100%;height:70px"></textarea>
+    <div class="row"><input id="poster-platforms" type="text" placeholder="Platforms, e.g. Bluesky, Whop" style="flex:1">
+      <button id="poster-add">Queue post</button></div>
+    <div class="row"><span>Approving marks it approved in the app. Posting itself still runs through your Poster pipeline, nothing posts from here by itself.</span></div>
+    <h2 style="margin-top:16px">Relay inbox</h2>
+    <div id="relay-list"></div>
+    <div class="row"><input id="relay-from" type="text" placeholder="From, e.g. muse2" style="flex:1"></div>
+    <textarea id="relay-body" placeholder="Paste a relay message here to keep it in the app" style="width:100%;height:60px"></textarea>
+    <div class="row"><button id="relay-add">Add to inbox</button><button id="relay-clear-read">Clear read</button></div>`;
   const notes = $('notes');
   const saveNotes = (patch) => {
     const noteTabs = state.settings.noteTabs.map((n, i) => i === active
@@ -522,6 +564,24 @@ function renderRightBar() {
     notice(r.truncated ? 'Imported, trimmed to the 50,000 character tab limit.' : 'Imported into a new note tab.');
   };
   el.querySelectorAll('[data-ext]').forEach((input) => input.onchange = () => buddy.saveSettings({ [input.dataset.ext]: input.checked }));
+  renderPoster(); renderRelay();
+  $('poster-add').onclick = () => {
+    const title = $('poster-title').value.trim(), body = $('poster-body').value.trim();
+    if (!title && !body) return notice('Poster queue needs a title or text.');
+    const posterQueue = [...state.settings.posterQueue,
+      { id: 'post-' + Date.now(), title: title || 'Untitled post', body, platforms: $('poster-platforms').value.trim(), status: 'waiting' }];
+    buddy.saveSettings({ posterQueue });
+    notice('Queued for approval.');
+  };
+  $('relay-add').onclick = () => {
+    const body = $('relay-body').value.trim();
+    if (!body) return notice('Relay inbox needs a message.');
+    const relayInbox = [{ id: 'msg-' + Date.now(), from: $('relay-from').value.trim() || 'unknown', body, at: new Date().toISOString(), read: false },
+      ...state.settings.relayInbox];
+    buddy.saveSettings({ relayInbox });
+    notice('Added to relay inbox.');
+  };
+  $('relay-clear-read').onclick = () => buddy.saveSettings({ relayInbox: state.settings.relayInbox.filter((m) => !m.read) });
   $('health-run').onclick = runHealthCheck;
   if (lastHealth) renderHealth(lastHealth);
 }

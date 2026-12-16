@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.0
+- Batch 3: Poster approval panel in the extensions bar (queue, approve, reject, delete; approving marks status, posting still runs through the Poster pipeline) and private relay inbox (keep relay messages in the app, mark read, insert into Muse).
+
 ## 1.4.0
 - Batch 2: MuseAi Social mode, third mode beside Muse and Surf Fed, own saved session. Access health board in the extensions bar: Muse, FedPromptly, MuseAi Social, Gmail, YouTube, status and response time.
 

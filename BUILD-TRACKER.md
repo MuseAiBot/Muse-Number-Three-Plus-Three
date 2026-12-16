@@ -48,8 +48,15 @@ issues, they get written here so the next build fixes the right thing.
 - Note: publish upload was interrupted by a runtime restart, recovered by re-running publish against the existing release, assets read back verified.
 - Issues: none reported yet.
 
+## v1.6.0 Batch 4 (2026-12-15)
+- Added: agent/job control board, EMERGENCY STOP, authenticator vault (OS-encrypted secrets, TOTP codes only).
+- Proof: tests 11/11 including RFC 4226 vector, run 49698439172 success including dictation gate.
+- Setup 162,673,969 bytes b18a5f0dabf600ab5588dccc20498063799c944fea21e3cc4916ce73e96f3b18
+- Portable 162,427,755 bytes 688aca1ffdd8424e67bdb35ef27c3b1334bf496c86de1960ec5f4ec3a41150a1
+- Issues: none reported yet. All four batches shipped.
+
 ## Batches ordered 2026-12-15, all of the list, in batches
-- Batch 1 v1.3.0: split view, screenshot to notepad, command palette.
-- Batch 2: MuseAi Social mode, access health board.
+- Batch 1 v1.3.0: split view, screenshot to notepad, command palette. SHIPPED.
+- Batch 2 v1.4.0: MuseAi Social mode, access health board. SHIPPED.
 - Batch 3: Muse AI Poster approval panel, private relay inbox.
-- Batch 4: agent/job control with emergency stop, authenticator vault.
+- Batch 4 v1.6.0: agent/job control with emergency stop, authenticator vault. SHIPPED.

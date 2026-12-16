@@ -86,6 +86,7 @@ function render(s) {
   $('reader').textContent = readerOn ? 'Undo reader' : 'Reader';
   $('reader').classList.toggle('is-on', readerOn);
   if (openPanelName === 'downloads' || openPanelName === 'library') renderPanel();
+  syncSidebars();
   reportChromeHeight();
 }
 buddy.onState(render);
@@ -306,6 +307,91 @@ setInterval(async () => {
   if (autoReadBaseline === null) { autoReadBaseline = text; autoReadLast = text; return; }
   if (text !== autoReadLast) { autoReadLast = text; speak(text); }
 }, 6000);
+
+// ---- Side bars: pop out as their own slot, never over the Muse ----------
+// Left bar: Muses, Surf Fed tabs, bookmarks, history.
+// Right bar: built-in extensions. Notepad works across the whole app,
+// Muse mode and Surf Fed alike, and saves itself.
+let barsSynced = false;
+function sidebarWidths() {
+  buddy.sidebarOpen($('leftbar').hidden ? 0 : $('leftbar').offsetWidth,
+    $('rightbar').hidden ? 0 : $('rightbar').offsetWidth);
+}
+function syncSidebars() {
+  if (!state) return;
+  if (!barsSynced) {
+    barsSynced = true;
+    $('leftbar').hidden = !state.settings.leftBar;
+    $('rightbar').hidden = !state.settings.rightBar;
+    sidebarWidths();
+  }
+  if (!$('leftbar').hidden) renderLeftBar();
+  if (!$('rightbar').hidden && document.activeElement !== $('notes')) renderRightBar();
+}
+function renderLeftBar() {
+  const el = $('leftbar');
+  const muses = state.slots.map((slot, i) =>
+    `<div class="row"><span>${esc(slot.label)}</span><button data-left-slot="${i}">${i === state.activeSlot ? 'Open' : 'Go'}</button></div>`).join('');
+  const tabs = state.surfTabs.map((tab, i) =>
+    `<div class="row"><span>${esc(tab.title || tab.url)}</span><button data-left-tab="${i}">Go</button></div>`).join('');
+  const bm = state.settings.bookmarks.slice(0, 12).map((b) =>
+    `<div class="row"><span>${esc(b.title)}</span><button data-left-open="${esc(b.url)}">Open</button></div>`).join('');
+  const hist = state.settings.history.slice(0, 8).map((h) =>
+    `<div class="row"><span>${esc(h.title || h.url)}</span><button data-left-open="${esc(h.url)}">Open</button></div>`).join('');
+  el.innerHTML = `<h2>Muses</h2>${muses}
+    <div class="row"><span>All Muses, three at a time</span><button data-left-slot="${state.allSlot}">Go</button></div>
+    <h2 style="margin-top:16px">Surf Fed tabs</h2>${tabs || '<div class="row"><span>No tabs yet.</span></div>'}
+    <h2 style="margin-top:16px">Bookmarks</h2>${bm || '<div class="row"><span>No bookmarks yet.</span></div>'}
+    <h2 style="margin-top:16px">History</h2>${hist || '<div class="row"><span>No history yet.</span></div>'}`;
+  el.querySelectorAll('[data-left-slot]').forEach((b) => b.onclick = () => buddy.switchSlot(Number(b.dataset.leftSlot)));
+  el.querySelectorAll('[data-left-tab]').forEach((b) => b.onclick = () => buddy.surfActivate(Number(b.dataset.leftTab)));
+  el.querySelectorAll('[data-left-open]').forEach((b) => b.onclick = () => buddy.surfNew(b.dataset.leftOpen));
+}
+let notesSaveTimer = null;
+function renderRightBar() {
+  const el = $('rightbar');
+  const s = state.settings;
+  const check = (key, label) => `<label>${label}<input type="checkbox" data-ext="${key}" ${s[key] ? 'checked' : ''}></label>`;
+  el.innerHTML = `<h2>Built-in extensions</h2>
+    <div class="row"><span><strong>Notepad</strong><br><small>Whole app, Muse and Surf Fed. Saves itself.</small></span></div>
+    <textarea id="notes" placeholder="Type notes here. They stay saved in the app.">${esc(s.notes)}</textarea>
+    <div class="row"><span id="notes-count"></span>
+      <button id="notes-insert">Insert into Muse</button>
+      <button id="notes-copy">Copy</button>
+      <button id="notes-clear">Clear</button></div>
+    <h2 style="margin-top:16px">Surf Fed extensions</h2>
+    ${check('adBlock', 'Ad and tracker blocker')}
+    ${check('darkReader', 'Dark reader')}
+    ${check('cookieDismiss', 'Cookie banner dismissal (clicks accept)')}
+    <div class="row"><span>Reader view lives on the top bar and toggles off with Undo reader or Esc.</span></div>`;
+  const notes = $('notes');
+  const count = () => { $('notes-count').textContent = notes.value.trim() ? notes.value.trim().split(/\s+/).length + ' words' : 'Empty'; };
+  count();
+  notes.oninput = () => {
+    count();
+    clearTimeout(notesSaveTimer);
+    notesSaveTimer = setTimeout(() => buddy.saveSettings({ notes: notes.value }), 500);
+  };
+  $('notes-insert').onclick = async () => {
+    if (!notes.value.trim()) return notice('Notepad is empty.');
+    const ok = await buddy.insertText(notes.value);
+    notice(ok ? 'Notes inserted into the active Muse or page.' : 'Click into a Muse message box first, then Insert.');
+  };
+  $('notes-copy').onclick = async () => { await navigator.clipboard.writeText(notes.value); notice('Notes copied.'); };
+  $('notes-clear').onclick = () => { notes.value = ''; count(); buddy.saveSettings({ notes: '' }); notice('Notepad cleared.'); };
+  el.querySelectorAll('[data-ext]').forEach((input) => input.onchange = () => buddy.saveSettings({ [input.dataset.ext]: input.checked }));
+}
+$('left-toggle').onclick = () => {
+  $('leftbar').hidden = !$('leftbar').hidden;
+  buddy.saveSettings({ leftBar: !$('leftbar').hidden });
+  sidebarWidths(); syncSidebars();
+};
+$('right-toggle').onclick = () => {
+  $('rightbar').hidden = !$('rightbar').hidden;
+  buddy.saveSettings({ rightBar: !$('rightbar').hidden });
+  sidebarWidths(); syncSidebars();
+  if (!$('rightbar').hidden) $('notes') && $('notes').focus();
+};
 
 // ---- Panels: settings, downloads, bookmarks and history ---------------------
 let openPanelName = null;

@@ -14,7 +14,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow',
+  downloadDir: '', tabAnimation: 'glow', notes: '', leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
@@ -44,6 +44,8 @@ function sanitize(raw) {
     received: clamp(d.received, 0, 1e12, 0), total: clamp(d.total, 0, 1e12, 0),
     dangerous: !!d.dangerous, sha256: /^[a-f0-9]{64}$/.test(d.sha256 || '') ? d.sha256 : '',
   })) : [];
+  s.notes = typeof s.notes === 'string' ? s.notes.slice(0, 200000) : '';
+  s.leftBar = !!s.leftBar; s.rightBar = !!s.rightBar;
   s.sitePermissions = s.sitePermissions && typeof s.sitePermissions === 'object' ? s.sitePermissions : {};
   for (const k of ['autoSend', 'holdToTalk', 'autoRead', 'adBlock', 'darkReader', 'cookieDismiss', 'startOnLogin', 'minimizeToTray', 'notifications']) s[k] = !!s[k];
   return s;

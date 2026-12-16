@@ -49,7 +49,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
 let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1;
-let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0;
+let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
 const permissionWaiters = new Map();
@@ -80,7 +80,7 @@ function persistSoon() {
 }
 function viewBounds() {
   const [w, h] = win.getContentSize();
-  return { x: 0, y: TOP_H, width: Math.max(0, w - panelW), height: Math.max(0, h - TOP_H - BOTTOM_H) };
+  return { x: leftW, y: TOP_H, width: Math.max(0, w - leftW - rightW - panelW), height: Math.max(0, h - TOP_H - BOTTOM_H) };
 }
 function layout() {
   if (!win || win.isDestroyed()) return;
@@ -518,6 +518,12 @@ ipcMain.handle('save-settings', (e, patch) => {
   if ('darkReader' in (patch || {})) surfTabs.forEach((tab) => applyDarkReader(tab.view.webContents));
   if ('cookieDismiss' in (patch || {}) && settings.cookieDismiss) surfTabs.forEach((tab) => injectSurfExtras(tab.view.webContents));
   pushState(); return settings;
+});
+ipcMain.on('sidebar-open', (e, left, right) => {
+  if (!guard(e)) return;
+  leftW = Math.max(0, Math.min(360, Number(left) || 0));
+  rightW = Math.max(0, Math.min(420, Number(right) || 0));
+  layout();
 });
 ipcMain.on('panel-open', (e, width) => {
   if (!guard(e)) return;

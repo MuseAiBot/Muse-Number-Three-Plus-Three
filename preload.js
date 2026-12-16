@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('buddy', {
   bookmarkCurrent: () => ipcRenderer.send('bookmark-current'),
   bookmarkRemove: (url) => ipcRenderer.send('bookmark-remove', url),
   panelOpen: (w) => ipcRenderer.send('panel-open', w),
+  sidebarOpen: (l, r) => ipcRenderer.send('sidebar-open', l, r),
   clearHistory: () => ipcRenderer.send('clear-history'),
   clearSurfData: () => ipcRenderer.send('clear-surf-data'),
   permissionAnswer: (id, allow, remember) => ipcRenderer.send('permission-answer', { id, allow, remember }),

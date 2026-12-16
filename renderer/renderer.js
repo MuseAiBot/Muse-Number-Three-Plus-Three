@@ -352,9 +352,15 @@ function renderRightBar() {
   const el = $('rightbar');
   const s = state.settings;
   const check = (key, label) => `<label>${label}<input type="checkbox" data-ext="${key}" ${s[key] ? 'checked' : ''}></label>`;
+  const active = Math.min(s.activeNoteTab || 0, s.noteTabs.length - 1);
+  const tabs = s.noteTabs.map((n, i) =>
+    `<button data-note-tab="${i}" class="${i === active ? 'is-on' : ''}" title="${esc(n.title)}">${esc(n.title)}</button>`).join('');
   el.innerHTML = `<h2>Built-in extensions</h2>
-    <div class="row"><span><strong>Notepad</strong><br><small>Whole app, Muse and Surf Fed. One shared notepad, every extension sees the same notes. Saves itself.</small></span></div>
-    <textarea id="notes" placeholder="Type notes here. They stay saved in the app.">${esc(s.notes)}</textarea>
+    <div class="row"><span><strong>Notepad with tabs</strong><br><small>Whole app, Muse and Surf Fed. One shared set of note tabs, every extension and mode sees the same notes. A note taken in Muse mode is saved in Surf Fed too. Limit 20 tabs, 50,000 characters each. Saves itself.</small></span></div>
+    <div class="row" id="note-tabs">${tabs}<button id="note-new" title="New note tab">+ Tab</button></div>
+    <div class="row"><input id="note-title" type="text" value="${esc(s.noteTabs[active].title)}" maxlength="60" style="flex:1">
+      <button id="note-delete" ${s.noteTabs.length <= 1 ? 'disabled' : ''}>Delete tab</button></div>
+    <textarea id="notes" maxlength="50000" placeholder="Type notes here. They stay saved in the app, in both modes.">${esc(s.noteTabs[active].body)}</textarea>
     <div class="row"><span id="notes-count"></span>
       <button id="notes-insert">Insert into Muse</button>
       <button id="notes-copy">Copy</button>
@@ -365,20 +371,45 @@ function renderRightBar() {
     ${check('cookieDismiss', 'Cookie banner dismissal (clicks accept)')}
     <div class="row"><span>Reader view lives on the top bar and toggles off with Undo reader or Esc.</span></div>`;
   const notes = $('notes');
-  const count = () => { $('notes-count').textContent = notes.value.trim() ? notes.value.trim().split(/\s+/).length + ' words' : 'Empty'; };
+  const saveNotes = (patch) => {
+    const noteTabs = state.settings.noteTabs.map((n, i) => i === active
+      ? { ...n, title: $('note-title').value || n.title, body: notes.value } : n);
+    buddy.saveSettings({ noteTabs, activeNoteTab: active, ...patch });
+  };
+  const count = () => { $('notes-count').textContent = (notes.value.trim() ? notes.value.trim().split(/\s+/).length + ' words, ' : 'Empty, ') + notes.value.length + ' / 50,000'; };
   count();
   notes.oninput = () => {
     count();
     clearTimeout(notesSaveTimer);
-    notesSaveTimer = setTimeout(() => buddy.saveSettings({ notes: notes.value }), 500);
+    notesSaveTimer = setTimeout(() => saveNotes(), 500);
+  };
+  $('note-title').onchange = () => saveNotes();
+  el.querySelectorAll('[data-note-tab]').forEach((b) => b.onclick = () => {
+    clearTimeout(notesSaveTimer);
+    const noteTabs = state.settings.noteTabs.map((n, i) => i === active
+      ? { ...n, title: $('note-title').value || n.title, body: notes.value } : n);
+    buddy.saveSettings({ noteTabs, activeNoteTab: Number(b.dataset.noteTab) });
+  });
+  $('note-new').onclick = () => {
+    if (state.settings.noteTabs.length >= 20) return notice('Notepad limit reached: 20 tabs. Delete a tab to make room.');
+    clearTimeout(notesSaveTimer);
+    const noteTabs = state.settings.noteTabs.map((n, i) => i === active
+      ? { ...n, title: $('note-title').value || n.title, body: notes.value } : n);
+    noteTabs.push({ id: 'note-' + Date.now(), title: 'Note ' + (noteTabs.length + 1), body: '' });
+    buddy.saveSettings({ noteTabs, activeNoteTab: noteTabs.length - 1 });
+  };
+  $('note-delete').onclick = () => {
+    const noteTabs = state.settings.noteTabs.filter((_n, i) => i !== active);
+    buddy.saveSettings({ noteTabs, activeNoteTab: Math.max(0, active - 1) });
+    notice('Note tab deleted.');
   };
   $('notes-insert').onclick = async () => {
-    if (!notes.value.trim()) return notice('Notepad is empty.');
+    if (!notes.value.trim()) return notice('This note tab is empty.');
     const ok = await buddy.insertText(notes.value);
     notice(ok ? 'Notes inserted into the active Muse or page.' : 'Click into a Muse message box first, then Insert.');
   };
   $('notes-copy').onclick = async () => { await navigator.clipboard.writeText(notes.value); notice('Notes copied.'); };
-  $('notes-clear').onclick = () => { notes.value = ''; count(); buddy.saveSettings({ notes: '' }); notice('Notepad cleared.'); };
+  $('notes-clear').onclick = () => { notes.value = ''; count(); saveNotes(); notice('Note tab cleared.'); };
   el.querySelectorAll('[data-ext]').forEach((input) => input.onchange = () => buddy.saveSettings({ [input.dataset.ext]: input.checked }));
 }
 $('left-toggle').onclick = () => {

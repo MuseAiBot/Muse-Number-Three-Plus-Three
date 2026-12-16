@@ -82,3 +82,13 @@ test('downloads and bookmarks survive sanitize, junk dropped', () => {
   assert.equal(s.downloads[1].state, 'interrupted');
   assert.equal(s.downloads[1].sha256, '');
 });
+
+test('notepad tabs shared, migrated, and limited', () => {
+  const migrated = sanitize({ notes: 'hello from muse mode' });
+  assert.equal(migrated.noteTabs.length, 1);
+  assert.equal(migrated.noteTabs[0].body, 'hello from muse mode');
+  const many = sanitize({ noteTabs: Array.from({ length: 30 }, (_v, i) => ({ id: 'n' + i, title: 'T' + i, body: 'x'.repeat(60000) })), activeNoteTab: 99 });
+  assert.equal(many.noteTabs.length, 20);
+  assert.equal(many.noteTabs[0].body.length, 50000);
+  assert.equal(many.activeNoteTab, 19);
+});

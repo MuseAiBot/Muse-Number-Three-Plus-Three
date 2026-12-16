@@ -14,7 +14,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow', notes: '', leftBar: false, rightBar: false,
+  downloadDir: '', tabAnimation: 'glow', notes: '', noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
@@ -44,7 +44,17 @@ function sanitize(raw) {
     received: clamp(d.received, 0, 1e12, 0), total: clamp(d.total, 0, 1e12, 0),
     dangerous: !!d.dangerous, sha256: /^[a-f0-9]{64}$/.test(d.sha256 || '') ? d.sha256 : '',
   })) : [];
-  s.notes = typeof s.notes === 'string' ? s.notes.slice(0, 200000) : '';
+  s.notes = typeof s.notes === 'string' ? s.notes.slice(0, 50000) : '';
+  // Notepad tabs: one shared set for the whole app, every mode and
+  // extension. Reasonable limits: 20 tabs, 50,000 characters each.
+  s.noteTabs = Array.isArray(s.noteTabs) ? s.noteTabs.filter((n) => n && typeof n === 'object').slice(0, 20).map((n, i) => ({
+    id: String(n.id || 'note-' + i),
+    title: String(n.title || 'Note ' + (i + 1)).slice(0, 60),
+    body: typeof n.body === 'string' ? n.body.slice(0, 50000) : '',
+  })) : [];
+  if (!s.noteTabs.length) s.noteTabs = [{ id: 'note-1', title: 'Note 1', body: s.notes }];
+  s.activeNoteTab = clamp(Math.trunc(s.activeNoteTab), 0, s.noteTabs.length - 1, 0);
+  s.notes = s.noteTabs[s.activeNoteTab].body;
   s.leftBar = !!s.leftBar; s.rightBar = !!s.rightBar;
   s.sitePermissions = s.sitePermissions && typeof s.sitePermissions === 'object' ? s.sitePermissions : {};
   for (const k of ['autoSend', 'holdToTalk', 'autoRead', 'adBlock', 'darkReader', 'cookieDismiss', 'startOnLogin', 'minimizeToTray', 'notifications']) s[k] = !!s[k];

@@ -60,3 +60,5 @@ body.tab-anim-slide .tab.is-active{background:linear-gradient(90deg,#164e63,#4c1
 #rightbar label{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #222233}
 #notes{width:100%;height:300px;resize:vertical;background:#10101a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.5 system-ui}
 body.bars-hidden #leftbar,body.bars-hidden #rightbar{bottom:0}
+#note-tabs{flex-wrap:wrap}
+#note-tabs button.is-on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b0b10;font-weight:800}

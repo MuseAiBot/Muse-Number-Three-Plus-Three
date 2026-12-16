@@ -3,6 +3,65 @@ const $ = (id) => document.getElementById(id);
 let state = null, recorder = null, chunks = [], stream = null, levelTimer = null, dictationStarting = false, stopWhenStarted = false, audioCtx = null;
 let pendingAction = null, countdownTimer = null;
 
+
+const THEMES = [
+  ['midnight', 'Midnight', 'Cyan and violet, the original', '#164e63', '#4c1d95'],
+  ['fed-red', 'FED Red', 'Black, red, and fire', '#7f1d1d', '#9a3412'],
+  ['cyberpunk', 'Cyberpunk', 'Neon yellow and hot pink', '#701a75', '#0e7490'],
+  ['matrix', 'Matrix', 'Terminal green, monospace', '#14532d', '#052e16'],
+  ['vaporwave', 'Vaporwave', 'Sunset pink and electric blue', '#86198f', '#155e75'],
+  ['ocean', 'Ocean Abyss', 'Deep sea teal and blue', '#115e59', '#075985'],
+  ['royal-gold', 'Royal Gold', 'Black and gold', '#92400e', '#713f12'],
+  ['toxic', 'Toxic Slime', 'Acid green and purple', '#3f6212', '#701a75'],
+  ['blood-moon', 'Blood Moon', 'Crimson and amber', '#881337', '#7c2d12'],
+  ['arctic', 'Arctic Ice', 'Frozen blue and white', '#075985', '#155e75'],
+];
+function themeName(id) { const hit = THEMES.find(([v]) => v === id); return hit ? hit[1] : 'Midnight'; }
+function applyTheme(id) {
+  const valid = THEMES.some(([v]) => v === id) ? id : 'midnight';
+  document.documentElement.dataset.theme = valid;
+  $('theme-cycle').title = 'Theme: ' + themeName(valid) + '. Click for next theme.';
+  document.querySelectorAll('[data-theme-choice]').forEach((b) => b.classList.toggle('is-on', b.dataset.themeChoice === valid));
+  return valid;
+}
+function setTheme(id, announce) {
+  const valid = applyTheme(id);
+  buddy.saveSettings({ theme: valid });
+  if (announce) notice('Theme: ' + themeName(valid));
+}
+function nextTheme() {
+  const current = state && state.settings.theme || document.documentElement.dataset.theme || 'midnight';
+  const i = THEMES.findIndex(([v]) => v === current);
+  setTheme(THEMES[(i + 1) % THEMES.length][0], true);
+}
+
+
+function slotIndexForNumber(n) { return state ? state.slots.findIndex((slot) => slot.id === n) : -1; }
+function showingText(set) {
+  return 'Showing ' + set.map((i) => state && state.slots[i] ? state.slots[i].id : '?').join(' - ');
+}
+function setAllSet(indexes, announce) {
+  const clean = [...new Set(indexes)].filter((i) => i >= 0 && i <= 5).slice(0, 3);
+  if (clean.length !== 3) return;
+  buddy.saveSettings({ allSet: clean });
+  buddy.switchSlot(state ? state.allSlot : 6);
+  if (announce) notice(showingText(clean));
+}
+function setAllSetByNumbers(numbers) {
+  setAllSet(numbers.map(slotIndexForNumber), true);
+}
+function swapMusesByNumbers(numbers) {
+  if (!state) return;
+  const [a, b] = numbers.map(slotIndexForNumber);
+  const set = [...state.settings.allSet];
+  const pa = set.indexOf(a), pb = set.indexOf(b);
+  if (pa >= 0 && pb >= 0) [set[pa], set[pb]] = [set[pb], set[pa]];
+  else if (pa >= 0) set[pa] = b;
+  else if (pb >= 0) set[pb] = a;
+  else { set[0] = a; set[1] = b; }
+  setAllSet(set, true);
+}
+
 let noticeTimer = null;
 function notice(msg) {
   const n = $('notice'); n.textContent = msg; n.hidden = false;
@@ -26,6 +85,7 @@ $('chrome-toggle').onclick = () => {
 };
 function render(s) {
   state = s;
+  applyTheme(s.settings.theme);
   $('mode-muse').classList.toggle('is-active', s.mode === 'muse');
   $('mode-surf').classList.toggle('is-active', s.mode === 'surf');
   $('mode-social').classList.toggle('is-active', s.mode === 'social');
@@ -52,17 +112,45 @@ function render(s) {
     if (s.activeSlot === s.allSlot) {
       const prev = document.createElement('button');
       prev.className = 'tab'; prev.style.flex = '0 0 44px'; prev.textContent = '<';
-      prev.title = 'Previous three Muses'; prev.disabled = s.allPage === 0;
+      prev.title = 'Swap to the other three Muses';
       prev.onclick = () => buddy.allPage(-1);
-      const label = document.createElement('button');
-      label.className = 'tab is-active'; label.style.flex = '0 0 150px';
-      label.textContent = s.allPage === 0 ? 'Showing 3 - 2 - 1' : 'Showing 4 - 5 - 6';
-      label.title = 'Scroll to move by three';
+      const picker = document.createElement('div');
+      picker.className = 'tab is-active all-set';
+      picker.title = 'Pick any three Muses, in any order. Example: 3 - 5 - 6.';
+      const showing = document.createElement('span');
+      showing.textContent = 'Showing';
+      picker.appendChild(showing);
+      s.settings.allSet.forEach((slotIndex, position) => {
+        const select = document.createElement('select');
+        select.className = 'all-set-select';
+        select.title = ['Left Muse', 'Middle Muse', 'Right Muse'][position];
+        s.slots.forEach((slot, i) => {
+          const option = document.createElement('option');
+          option.value = String(i);
+          option.textContent = String(slot.id);
+          option.selected = i === slotIndex;
+          select.appendChild(option);
+        });
+        select.onchange = () => {
+          const chosen = Number(select.value);
+          const set = [...s.settings.allSet];
+          const existing = set.indexOf(chosen);
+          if (existing >= 0 && existing !== position) [set[position], set[existing]] = [set[existing], set[position]];
+          else set[position] = chosen;
+          setAllSet(set, true);
+        };
+        picker.appendChild(select);
+        if (position < 2) {
+          const dash = document.createElement('span');
+          dash.textContent = '-';
+          picker.appendChild(dash);
+        }
+      });
       const next = document.createElement('button');
       next.className = 'tab'; next.style.flex = '0 0 44px'; next.textContent = '>';
-      next.title = 'Next three Muses'; next.disabled = s.allPage === 1;
+      next.title = 'Swap to the other three Muses';
       next.onclick = () => buddy.allPage(1);
-      bar.append(prev, label, next);
+      bar.append(prev, picker, next);
     }
   } else if (s.mode === 'social') {
     const b = document.createElement('button');
@@ -130,6 +218,7 @@ window.addEventListener('resize', () => {
   sidebarWidths();
 });
 
+$('theme-cycle').onclick = nextTheme;
 $('mode-muse').onclick = () => buddy.setMode('muse');
 $('mode-surf').onclick = () => buddy.setMode('surf');
 $('mode-social').onclick = () => buddy.setMode('social');
@@ -301,6 +390,8 @@ function runCommand(cmd) {
     case 'mode': buddy.setMode(cmd.mode); break;
     case 'slot': buddy.switchSlot(cmd.index); break;
     case 'all-page': buddy.allPage(cmd.delta); break;
+    case 'all-set': setAllSetByNumbers(cmd.numbers); break;
+    case 'swap-muses': swapMusesByNumbers(cmd.numbers); break;
     case 'read': $('read').click(); break;
     case 'stop-reading': $('tts-stop').click(); break;
     case 'stop-listening': stopDictation(); break;
@@ -309,6 +400,8 @@ function runCommand(cmd) {
     case 'forward': buddy.pageNav('forward'); break;
     case 'reload': buddy.pageNav('reload'); break;
     case 'home': buddy.pageNav('home'); break;
+    case 'theme': setTheme(cmd.theme, true); break;
+    case 'next-theme': nextTheme(); break;
     case 'new-tab': buddy.surfNew(); break;
     case 'close-tab': if (state && state.mode === 'surf') confirmAction('Closing tab', () => buddy.surfClose(state.activeSurf)); break;
     case 'bookmark': buddy.bookmarkCurrent(); break;
@@ -380,11 +473,18 @@ const PALETTE_COMMANDS = [
   ['Show All Muses', () => state && buddy.switchSlot(state.allSlot)],
   ['Next three Muses', () => buddy.allPage(1)],
   ['Previous three Muses', () => buddy.allPage(-1)],
+  ['Showing 3 - 2 - 1', () => setAllSetByNumbers([3, 2, 1])],
+  ['Showing 4 - 5 - 6', () => setAllSetByNumbers([4, 5, 6])],
+  ['Showing 3 - 5 - 6', () => setAllSetByNumbers([3, 5, 6])],
+  ['Showing 1 - 5 - 3', () => setAllSetByNumbers([1, 5, 3])],
+  ['Showing 2 - 6 - 1', () => setAllSetByNumbers([2, 6, 1])],
   ['Surf Fed mode', () => buddy.setMode('surf')],
   ['Muse mode', () => buddy.setMode('muse')],
   ['MuseAi Social mode', () => buddy.setMode('social')],
   ['Reload this Muse', () => buddy.pageNav('reload')],
   ['Muse home', () => buddy.pageNav('home')],
+  ['Next theme', () => nextTheme()],
+  ...THEMES.map(([id, name]) => ['Theme ' + name, () => setTheme(id, true)]),
   ['Access health check', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); runHealthCheck(); }],
   ['Reader on or off', () => { buddy.setMode('surf'); buddy.reader(); }],
   ['Split view on or off', () => { buddy.setMode('surf'); $('split').click(); }],
@@ -758,6 +858,8 @@ function renderPanel() {
     <label>Microphone<select id="set-mic"><option value="">System default</option></select></label>
     <label>Reading pitch<input type="range" min="0.5" max="2" step="0.1" data-set-range="ttsPitch" value="${s.ttsPitch}"></label>
     <label>Reading volume<input type="range" min="0" max="1" step="0.1" data-set-range="ttsVolume" value="${s.ttsVolume}"></label>
+    <div class="row"><span><strong>Theme</strong><br><small>Click one. It applies right away and stays saved.</small></span></div>
+    <div class="theme-grid">${THEMES.map(([id, name, desc, a, b]) => `<button type="button" class="theme-card ${s.theme === id ? 'is-on' : ''}" data-theme-choice="${id}"><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div>
     <label>Animated tabs<select data-set-sel="tabAnimation">
       ${[['glow', 'Glow (active tab breathes)'], ['slide', 'Slide (gradient flows)'], ['wave', 'Wave (tabs ripple)'], ['pulse', 'Pulse (active tab fades)'], ['none', 'None']].map(([v, label]) => `<option value="${v}" ${s.tabAnimation === v ? 'selected' : ''}>${label}</option>`).join('')}
     </select></label>
@@ -768,6 +870,7 @@ function renderPanel() {
     <div class="row"><span>Version ${esc(state.version)}. Unsigned build: Windows shows SmartScreen, choose More info, then Run anyway.</span></div>
     <div class="row"><button id="set-update">Check for updates</button><button id="set-clear-surf">Clear Surf Fed site data</button></div>
     <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1 to Ctrl+6 switch Muse by number, Esc undoes Reader, All Muses tab shows three at a time and scrolls by three.</span></div>`;
+    p.querySelectorAll('[data-theme-choice]').forEach((el) => el.onclick = () => setTheme(el.dataset.themeChoice, true));
     p.querySelectorAll('[data-set]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.set]: el.checked }));
     p.querySelectorAll('[data-set-sel]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.setSel]: el.value }));
     p.querySelectorAll('[data-set-num]').forEach((el) => el.onchange = () => buddy.saveSettings({ cancelWindowMs: Number(el.value) * 1000 }));

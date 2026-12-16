@@ -66,6 +66,11 @@ issues, they get written here so the next build fixes the right thing.
 - Also added on his report: visible Back, Reload Muse, and Muse home on the Muse side; Ctrl+R/F5 reload the exact instance; All Muses reloads the three showing.
 - Proof: tests 14/14 including exact auth.meta.com bootstrap regression, Windows run 49821641424 every step green including dictation gate, release v1.6.2 read back, Setup 162,653,052 SHA 502e40d2, Portable 162,406,828 SHA 04c9e081. First login-only build 49821122931 was superseded before release by the reload-controls build.
 
+## v1.7.0 cool themes (2026-12-16)
+- Git-FED asked to add cool themes. Added ten persistent themes with Theme button cycling, Settings swatch picker, Ctrl+K commands, and voice commands. Whole chrome recolors, Matrix also switches to monospace with scanlines, Cyberpunk gets uppercase neon chrome.
+- Also added on his order: custom All Muses set, any three in any order (3-5-6, 1-5-3, 2-6-1), Showing dropdowns swap duplicates, next/previous swaps to the other three, voice set/swap commands, saved across restarts.
+- Proof: recorded after build.
+
 ## Batches ordered 2026-12-15, all of the list, in batches
 - Batch 1 v1.3.0: split view, screenshot to notepad, command palette. SHIPPED.
 - Batch 2 v1.4.0: MuseAi Social mode, access health board. SHIPPED.

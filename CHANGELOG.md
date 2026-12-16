@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.0
+- Cool themes. Ten saved app themes: Midnight, FED Red, Cyberpunk, Matrix, Vaporwave, Ocean Abyss, Royal Gold, Toxic Slime, Blood Moon, and Arctic Ice. Pick one from the Theme button, Settings swatch cards, Ctrl+K, or voice with next theme / theme matrix. Themes change the whole app chrome: top bar, bottom bar, Muse tabs, side bars, panels, notepad, buttons, and animated tab glow. All Muses is now fully yours: pick any three Muses in any order with the Showing dropdowns, like 3-5-6, 1-5-3, or 2-6-1. Next/previous three swaps to the other three. Voice: show muses 3 5 6, or swap muse three and muse four.
+
 ## 1.6.2
 - Fixed Muse login being forced into Surf Fed and showing a blank screen. Meta auth bootstrap at auth.meta.com now stays in the Muse slot that started sign-in, using that Muse instance's own persistent session. Ordinary Meta and Facebook links still open in Surf Fed. Muse mode now has visible Back, Reload Muse, and Muse home controls, Ctrl+R and F5 reload the exact Muse instance, and All Muses reloads the three showing, so a stuck Muse is never trapped.
 

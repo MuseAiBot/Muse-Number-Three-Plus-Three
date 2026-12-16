@@ -11,7 +11,7 @@ browser mode inside the same app, local voice dictation, and text to speech.
   Muse Number 3 first. Switch by tab, by voice (switch to Muse Four),
   or Ctrl+1 through Ctrl+6 for that Muse number. The last tab, **All
   Muses**, shows three side by side and scrolls by three: 3-2-1, then
-  4-5-6. Scroll on the tab bar, use the arrow buttons, or say next three. Each Muse has its own persistent login. Hidden
+  4-5-6. Pick any three in any order with the Showing dropdowns, like 3-5-6, 1-5-3, or 2-6-1. Scroll on the tab bar, use the arrow buttons, or say next three to swap to the other three. Each Muse has its own persistent login. Hidden
   Muses stay loaded. Switching never reloads and never signs you out.
   Upgrading from Desktop Buddy keeps your existing logins.
 - **Surf Fed mode.** A real browser inside the app: tabs, address bar with
@@ -32,6 +32,10 @@ browser mode inside the same app, local voice dictation, and text to speech.
 - **Text to speech.** Read that reads the latest reply or selected text
   aloud, with voice picker, speed, pause, resume, and stop. Code blocks
   and raw links are skipped.
+- **Cool themes.** Ten saved themes: Midnight, FED Red, Cyberpunk,
+  Matrix, Vaporwave, Ocean Abyss, Royal Gold, Toxic Slime, Blood Moon,
+  and Arctic Ice. Use the Theme button, Settings swatches, Ctrl+K, or
+  say next theme.
 - **Proper desktop behavior.** Settings, window and tab memory, crash
   restore, tray icon, notifications, single instance, downloads quarantine
   with SHA-256 and a hard warning on program files, per site permission

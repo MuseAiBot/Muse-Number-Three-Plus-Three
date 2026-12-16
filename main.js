@@ -90,12 +90,12 @@ function layout() {
   slotViews.forEach((v, i) => {
     let show = false, bounds = hidden;
     if (mode === 'muse' && activeSlot === ALL_SLOT) {
-      // All Muses: three side by side, scroll pages by three.
-      const start = allPage * 3;
-      if (i >= start && i < start + 3) {
+      // All Muses: any three side by side, in his chosen order.
+      const position = settings && Array.isArray(settings.allSet) ? settings.allSet.indexOf(i) : -1;
+      if (position >= 0) {
         const gap = 4, w = Math.max(0, Math.floor((b.width - gap * 2) / 3));
         show = true;
-        bounds = { x: b.x + (i - start) * (w + gap), y: b.y, width: w, height: b.height };
+        bounds = { x: b.x + position * (w + gap), y: b.y, width: w, height: b.height };
       }
     } else if (mode === 'muse' && i === activeSlot) { show = true; bounds = b; }
     v.setBounds(bounds);
@@ -430,7 +430,7 @@ function createWindow() {
     missing: !fs.existsSync(d.path),
   }));
   mode = settings.mode; activeSlot = settings.activeSlot; allPage = settings.allPage || 0;
-  lastSingleSlot = activeSlot === ALL_SLOT ? allPage * 3 : activeSlot;
+  lastSingleSlot = activeSlot === ALL_SLOT ? settings.allSet[0] : activeSlot;
   const saved = settings.window;
   win = new BrowserWindow({
     width: (saved && saved.width) || 1400, height: (saved && saved.height) || 900,
@@ -520,9 +520,14 @@ ipcMain.on('switch-slot', (e, i) => {
 });
 ipcMain.on('all-page', (e, delta) => {
   if (!guard(e)) return;
-  allPage = Math.max(0, Math.min(1, allPage + (delta > 0 ? 1 : -1)));
+  // Next/previous three swaps to the other three Muses, whatever custom
+  // set is showing now. 3-5-6 becomes the remaining three.
+  const current = settings.allSet;
+  const other = [0, 1, 2, 3, 4, 5].filter((i) => !current.includes(i));
+  settings = store.save({ allSet: other });
+  allPage = allPage ? 0 : 1;
   activeSlot = ALL_SLOT; mode = 'muse';
-  if (lastSingleSlot < allPage * 3 || lastSingleSlot >= allPage * 3 + 3) lastSingleSlot = allPage * 3;
+  if (!settings.allSet.includes(lastSingleSlot)) lastSingleSlot = settings.allSet[0];
   layout(); pushState();
 });
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
@@ -530,9 +535,7 @@ ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSur
 ipcMain.on('surf-close', (e, i) => { if (guard(e)) closeSurfTab(i); });
 function pageNav(action) {
   if (mode === 'muse') {
-    const indexes = activeSlot === ALL_SLOT
-      ? [allPage * 3, allPage * 3 + 1, allPage * 3 + 2]
-      : [activeSlot];
+    const indexes = activeSlot === ALL_SLOT ? settings.allSet : [activeSlot];
     for (const i of indexes) {
       const wc = slotViews[i] && slotViews[i].webContents;
       if (!wc || wc.isDestroyed()) continue;

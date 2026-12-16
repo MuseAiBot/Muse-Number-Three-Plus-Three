@@ -32,8 +32,12 @@ const COMMANDS = new Map([
   ['all muses', { type: 'slot', index: 6 }],
   ['next three', { type: 'all-page', delta: 1 }],
   ['next three muses', { type: 'all-page', delta: 1 }],
+  ['next 3', { type: 'all-page', delta: 1 }],
+  ['next 3 muses', { type: 'all-page', delta: 1 }],
   ['previous three', { type: 'all-page', delta: -1 }],
   ['previous three muses', { type: 'all-page', delta: -1 }],
+  ['previous 3', { type: 'all-page', delta: -1 }],
+  ['previous 3 muses', { type: 'all-page', delta: -1 }],
   ['read that', { type: 'read' }],
   ['read it back', { type: 'read' }],
   ['stop reading', { type: 'stop-reading' }],
@@ -49,13 +53,35 @@ const COMMANDS = new Map([
   ['new tab', { type: 'new-tab' }],
   ['close tab', { type: 'close-tab' }],
   ['bookmark this', { type: 'bookmark' }],
+  ['next theme', { type: 'next-theme' }],
+  ['change theme', { type: 'next-theme' }],
+  ['theme midnight', { type: 'theme', theme: 'midnight' }],
+  ['theme fed red', { type: 'theme', theme: 'fed-red' }],
+  ['theme cyberpunk', { type: 'theme', theme: 'cyberpunk' }],
+  ['theme matrix', { type: 'theme', theme: 'matrix' }],
+  ['theme vaporwave', { type: 'theme', theme: 'vaporwave' }],
+  ['theme ocean', { type: 'theme', theme: 'ocean' }],
+  ['theme royal gold', { type: 'theme', theme: 'royal-gold' }],
+  ['theme toxic', { type: 'theme', theme: 'toxic' }],
+  ['theme blood moon', { type: 'theme', theme: 'blood-moon' }],
+  ['theme arctic', { type: 'theme', theme: 'arctic' }],
 ]);
 function normalize(text) {
   return String(text || '').trim().toLowerCase().replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');
 }
+const NUMBER_WORDS = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6' };
 function parseCommand(text) {
-  const key = normalize(text).replace(/^switch to muse number /, 'switch to muse ');
+  let key = normalize(text).replace(/^switch to muse number /, 'switch to muse ');
   if (!key) return null;
+  key = key.replace(/\b(one|two|three|four|five|six)\b/g, (w) => NUMBER_WORDS[w]);
+  const set = key.match(/^(?:show|showing|set)(?: muses)? ([1-6])[ -]([1-6])[ -]([1-6])$/);
+  if (set) {
+    const numbers = [Number(set[1]), Number(set[2]), Number(set[3])];
+    if (new Set(numbers).size === 3) return { type: 'all-set', numbers };
+    return null;
+  }
+  const swap = key.match(/^swap muse ([1-6]) and muse ([1-6])$/);
+  if (swap && swap[1] !== swap[2]) return { type: 'swap-muses', numbers: [Number(swap[1]), Number(swap[2])] };
   const hit = COMMANDS.get(key);
   return hit ? { ...hit } : null;
 }

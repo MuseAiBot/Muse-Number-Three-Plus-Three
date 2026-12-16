@@ -14,8 +14,8 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow', notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
-  window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
+  downloadDir: '', tabAnimation: 'glow', theme: 'midnight', notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
+  window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
 function clamp(n, lo, hi, fallback) {
@@ -28,6 +28,10 @@ function sanitize(raw) {
   s.defaultSlot = clamp(Math.trunc(s.defaultSlot), 0, 5, 0);
   s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 6, 0); // 6 = All Muses tab
   s.allPage = clamp(Math.trunc(s.allPage), 0, 1, 0);
+  s.allSet = Array.isArray(s.allSet)
+    ? [...new Set(s.allSet.map((n) => Math.trunc(n)).filter((n) => n >= 0 && n <= 5))].slice(0, 3)
+    : [];
+  for (const n of [0, 1, 2, 3, 4, 5]) if (s.allSet.length < 3 && !s.allSet.includes(n)) s.allSet.push(n);
   s.cancelWindowMs = clamp(s.cancelWindowMs, 0, 10000, 2500);
   s.ttsRate = clamp(s.ttsRate, 0.5, 2.5, 1);
   s.ttsPitch = clamp(s.ttsPitch, 0.5, 2, 1);
@@ -35,6 +39,7 @@ function sanitize(raw) {
   if (!['tiny.en', 'base.en', 'small.en', 'medium.en'].includes(s.voiceModel)) s.voiceModel = 'small.en';
   if (!['keep', 'clear-on-close'].includes(s.historyRetention)) s.historyRetention = 'keep';
   if (!['glow', 'slide', 'wave', 'pulse', 'none'].includes(s.tabAnimation)) s.tabAnimation = 'glow';
+  if (!['midnight', 'fed-red', 'cyberpunk', 'matrix', 'vaporwave', 'ocean', 'royal-gold', 'toxic', 'blood-moon', 'arctic'].includes(s.theme)) s.theme = 'midnight';
   const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.url).slice(0, 200) });
   s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry) : [];
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500).map(cleanEntry) : [];

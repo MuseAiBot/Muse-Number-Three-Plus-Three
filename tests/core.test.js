@@ -144,3 +144,20 @@ test('reload Muse voice command', () => {
   assert.equal(parseCommand('reload muse').type, 'reload');
   assert.equal(parseCommand('muse home').type, 'home');
 });
+
+test('cool themes sanitize and voice switch', () => {
+  assert.equal(sanitize({ theme: 'matrix' }).theme, 'matrix');
+  assert.equal(sanitize({ theme: 'evil' }).theme, 'midnight');
+  assert.equal(parseCommand('next theme').type, 'next-theme');
+  assert.equal(parseCommand('theme fed red').theme, 'fed-red');
+});
+
+test('custom All Muses set any three any order', () => {
+  assert.deepEqual(sanitize({ allSet: [0, 4, 5] }).allSet, [0, 4, 5]); // 3-5-6
+  assert.deepEqual(sanitize({ allSet: [2, 4, 0] }).allSet, [2, 4, 0]); // 1-5-3
+  assert.deepEqual(sanitize({ allSet: [1, 5, 2] }).allSet, [1, 5, 2]); // 2-6-1
+  assert.deepEqual(sanitize({ allSet: [0, 0, 99] }).allSet, [0, 1, 2]);
+  assert.deepEqual(parseCommand('show muses 3 5 6').numbers, [3, 5, 6]);
+  assert.deepEqual(parseCommand('showing 1-5-3').numbers, [1, 5, 3]);
+  assert.deepEqual(parseCommand('swap muse three and muse four').numbers, [3, 4]);
+});

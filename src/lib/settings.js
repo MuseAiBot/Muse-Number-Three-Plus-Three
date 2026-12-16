@@ -16,7 +16,7 @@ const DEFAULTS = {
   startOnLogin: false, minimizeToTray: true, notifications: true,
   downloadDir: '',
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
-  bookmarks: [], history: [],
+  bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
 function clamp(n, lo, hi, fallback) {
   const v = Number(n); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
@@ -37,6 +37,13 @@ function sanitize(raw) {
   s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50) : [];
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500) : [];
   s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000) : [];
+  s.downloads = Array.isArray(s.downloads) ? s.downloads.filter((d) => d && d.id && d.name && d.path).slice(0, 50).map((d) => ({
+    id: String(d.id), name: String(d.name).slice(0, 200), path: String(d.path),
+    state: ['downloading', 'quarantined', 'cancelled', 'interrupted'].includes(d.state) ? d.state : 'interrupted',
+    received: clamp(d.received, 0, 1e12, 0), total: clamp(d.total, 0, 1e12, 0),
+    dangerous: !!d.dangerous, sha256: /^[a-f0-9]{64}$/.test(d.sha256 || '') ? d.sha256 : '',
+  })) : [];
+  s.sitePermissions = s.sitePermissions && typeof s.sitePermissions === 'object' ? s.sitePermissions : {};
   for (const k of ['autoSend', 'holdToTalk', 'autoRead', 'adBlock', 'darkReader', 'cookieDismiss', 'startOnLogin', 'minimizeToTray', 'notifications']) s[k] = !!s[k];
   return s;
 }

@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { SettingsStore } = require('./src/lib/settings');
-const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload } = require('./src/lib/policy');
+const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload, uniqueDownloadName } = require('./src/lib/policy');
 const { normalizeInput } = require('./src/lib/url');
 const { parseCommand, applyDictionary } = require('./src/lib/commands');
 
@@ -49,7 +49,8 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
 let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1;
-let downloads = [], adStats = { blocked: 0, byHost: {} };
+let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0;
+const downloadItems = new Map(); const darkCssKeys = new WeakMap();
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
 const permissionWaiters = new Map();
 
@@ -79,7 +80,7 @@ function persistSoon() {
 }
 function viewBounds() {
   const [w, h] = win.getContentSize();
-  return { x: 0, y: TOP_H, width: w, height: Math.max(0, h - TOP_H - BOTTOM_H) };
+  return { x: 0, y: TOP_H, width: Math.max(0, w - panelW), height: Math.max(0, h - TOP_H - BOTTOM_H) };
 }
 function layout() {
   if (!win || win.isDestroyed()) return;
@@ -123,7 +124,7 @@ function activeWebContents() {
 function statePayload() {
   return {
     mode, activeSlot, allPage, allSlot: ALL_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
-    surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading })),
+    surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading, reader: !!t.readerFrom })),
     activeSurf, settings, downloads, adStats,
     version: app.getVersion(),
   };
@@ -191,9 +192,8 @@ function attachRouting(webContents, role) {
   });
 }
 function addBookmark(url, title) {
-  if (!settings.bookmarks.some((b) => b.url === url)) {
-    settings = store.save({ bookmarks: [...settings.bookmarks, { url, title: String(title).slice(0, 120) }] });
-  }
+  if (settings.bookmarks.some((b) => b.url === url)) { send('notice', 'Already bookmarked.'); return; }
+  settings = store.save({ bookmarks: [...settings.bookmarks, { url, title: String(title || url).slice(0, 120) }] });
   send('notice', 'Bookmarked.'); pushState();
 }
 // ---- Surf Fed tabs --------------------------------------------------------
@@ -217,6 +217,12 @@ function openSurfTab(url, switchMode) {
     injectSurfExtras(wc); pushState();
   });
   wc.on('did-navigate', (_e, u) => { tab.url = u; pushState(); });
+  wc.on('before-input-event', (_e, input) => {
+    if (input.type === 'keyDown' && input.key === 'Escape' && tab.readerFrom) {
+      const back = tab.readerFrom; tab.readerFrom = null; wc.loadURL(back);
+      send('notice', 'Reader off. Back to the original page.'); pushState();
+    }
+  });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; pushState(); });
   activeSurf = surfTabs.length - 1;
   if (url) wc.loadURL(url);
@@ -231,10 +237,15 @@ function closeSurfTab(index) {
   activeSurf = Math.min(activeSurf, surfTabs.length - 1);
   layout(); pushState();
 }
+const DARK_CSS = 'html{filter:invert(0.92) hue-rotate(180deg);background:#111} img,video{filter:invert(1) hue-rotate(180deg)}';
+async function applyDarkReader(wc) {
+  try {
+    if (settings.darkReader && !darkCssKeys.has(wc)) darkCssKeys.set(wc, await wc.insertCSS(DARK_CSS));
+    if (!settings.darkReader && darkCssKeys.has(wc)) { await wc.removeInsertedCSS(darkCssKeys.get(wc)); darkCssKeys.delete(wc); }
+  } catch {}
+}
 function injectSurfExtras(wc) {
-  if (settings.darkReader) {
-    wc.insertCSS('html{filter:invert(0.92) hue-rotate(180deg);background:#111} img,video{filter:invert(1) hue-rotate(180deg)}').catch(() => {});
-  }
+  applyDarkReader(wc);
   if (settings.cookieDismiss) {
     wc.executeJavaScript(`(() => { const sels=['#onetrust-accept-btn-handler','.cookie-accept','[data-testid="cookie-accept"]'];
       for (const s of sels) { const el=document.querySelector(s); if (el) { el.click(); return; } }
@@ -289,17 +300,25 @@ function setupSessions() {
     session.fromPartition(partition).on('will-download', (_e, item) => handleDownload(item));
   }
 }
+function persistDownloads() {
+  if (!store) return;
+  settings = store.save({ downloads: downloads.map((d) => ({ id: d.id, name: d.name, path: d.path, state: d.state, received: d.received, total: d.total, dangerous: d.dangerous, sha256: d.sha256 })) });
+}
 function handleDownload(item) {
   const quarantine = userFile('quarantine');
   fs.mkdirSync(quarantine, { recursive: true });
-  const name = item.getFilename().replace(/[\\/:*?"<>|]/g, '_');
+  const name = uniqueDownloadName(item.getFilename(), (n) => fs.existsSync(path.join(quarantine, n)) || downloads.some((d) => d.name === n));
   const savePath = path.join(quarantine, name);
   item.setSavePath(savePath);
   const rec = { id: crypto.randomUUID(), name, path: savePath, state: 'downloading', received: 0, total: item.getTotalBytes(), dangerous: isDangerousDownload(name), sha256: '' };
   downloads = [rec, ...downloads].slice(0, 50);
+  downloadItems.set(rec.id, item);
+  persistDownloads();
   item.on('updated', () => { rec.received = item.getReceivedBytes(); pushState(); });
   item.once('done', (_e, state) => {
+    downloadItems.delete(rec.id);
     rec.state = state === 'completed' ? 'quarantined' : state;
+    persistDownloads();
     if (state === 'completed') {
       try { rec.sha256 = crypto.createHash('sha256').update(fs.readFileSync(savePath)).digest('hex'); } catch {}
       notify('Download finished', rec.dangerous ? `${name} is a program file. It is quarantined until you approve it.` : `${name} is in quarantine, ready to open.`);
@@ -377,6 +396,11 @@ async function insertText(text) {
 function createWindow() {
   store = new SettingsStore(userFile('settings.json'));
   settings = store.load();
+  downloads = (settings.downloads || []).map((d) => ({
+    ...d,
+    state: d.state === 'downloading' ? 'interrupted' : d.state,
+    missing: !fs.existsSync(d.path),
+  }));
   mode = settings.mode; activeSlot = settings.activeSlot; allPage = settings.allPage || 0;
   lastSingleSlot = activeSlot === ALL_SLOT ? allPage * 3 : activeSlot;
   const saved = settings.window;
@@ -491,12 +515,24 @@ ipcMain.handle('surf-go', (e, raw) => {
   if (mode === 'surf' && t) t.view.webContents.loadURL(r.url); else openSurfTab(r.url, true);
   return { url: r.url };
 });
-ipcMain.on('chrome-height', (e, h) => { if (guard(e)) { BOTTOM_H = Math.max(60, Math.min(320, Number(h) || 96)); layout(); } });
+ipcMain.on('chrome-height', (e, h) => { if (guard(e)) { BOTTOM_H = Math.max(0, Math.min(320, Number(h) || 0)); layout(); } });
 ipcMain.handle('save-settings', (e, patch) => {
   if (!guard(e)) return null;
   settings = store.save(patch || {});
   if ('startOnLogin' in (patch || {})) app.setLoginItemSettings({ openAtLogin: !!settings.startOnLogin });
+  if ('darkReader' in (patch || {})) surfTabs.forEach((tab) => applyDarkReader(tab.view.webContents));
+  if ('cookieDismiss' in (patch || {}) && settings.cookieDismiss) surfTabs.forEach((tab) => injectSurfExtras(tab.view.webContents));
   pushState(); return settings;
+});
+ipcMain.on('panel-open', (e, width) => {
+  if (!guard(e)) return;
+  panelW = Math.max(0, Math.min(560, Number(width) || 0));
+  layout();
+});
+ipcMain.on('bookmark-remove', (e, url) => {
+  if (!guard(e)) return;
+  settings = store.save({ bookmarks: settings.bookmarks.filter((b) => b.url !== url) });
+  send('notice', 'Bookmark removed.'); pushState();
 });
 ipcMain.on('bookmark-current', (e) => { const t = surfTabs[activeSurf]; if (guard(e) && t) addBookmark(t.url, t.title); });
 ipcMain.on('clear-history', (e) => { if (guard(e)) { settings = store.save({ history: [] }); pushState(); } });
@@ -541,9 +577,23 @@ ipcMain.handle('read-target', async (e) => {
 });
 ipcMain.on('find', (e, text) => { const wc = activeWebContents(); if (guard(e) && wc && text) wc.findInPage(text); });
 ipcMain.on('find-stop', (e) => { const wc = activeWebContents(); if (guard(e) && wc) wc.stopFindInPage('clearSelection'); });
-ipcMain.on('zoom', (e, delta) => { const wc = activeWebContents(); if (guard(e) && wc) wc.setZoomLevel(Math.max(-3, Math.min(3, wc.getZoomLevel() + delta))); });
+ipcMain.handle('zoom', (e, delta) => {
+  const wc = activeWebContents(); if (!guard(e) || !wc) return 100;
+  wc.setZoomLevel(delta === 0 ? 0 : Math.max(-3, Math.min(3, wc.getZoomLevel() + delta)));
+  return Math.round(wc.getZoomFactor() * 100);
+});
 ipcMain.on('reader', async (e) => {
   if (!guard(e)) return; const wc = activeWebContents(); if (!wc) return;
+  const activeTab = surfTabs[activeSurf];
+  if (mode === 'surf' && activeTab && activeTab.readerFrom) {
+    // Reader is a toggle: clicking it again undoes it, back to the real page.
+    const back = activeTab.readerFrom;
+    activeTab.readerFrom = null;
+    activeTab.view.webContents.loadURL(back);
+    send('notice', 'Reader off. Back to the original page.');
+    pushState();
+    return;
+  }
   const html = await wc.executeJavaScript(`(() => {
     const clone = document.cloneNode(true);
     clone.querySelectorAll('script,style,nav,header,footer,aside,iframe,form').forEach(n => n.remove());
@@ -552,8 +602,30 @@ ipcMain.on('reader', async (e) => {
     return '<title>' + esc(document.title) + '</title><h1>' + esc(document.title) + '</h1>' + paras.map(p => '<p>' + esc(p) + '</p>').join('');
   })()`).catch(() => '');
   if (!html) return send('notice', 'Reader view found no article text on this page.');
-  const page = `<!doctype html><html><head><meta charset="utf-8"><style>body{background:#101016;color:#e8e6df;font:19px/1.65 Georgia,serif;max-width:720px;margin:40px auto;padding:0 20px}h1{font-size:30px}</style></head><body>${html}</body></html>`;
-  openSurfTab('data:text/html;charset=utf-8,' + encodeURIComponent(page), true);
+  const original = wc.getURL();
+  const undoBar = `<div style="position:sticky;top:0;background:#15151f;border:1px solid #2a2a3a;border-radius:12px;padding:10px 14px;margin-bottom:24px;font:14px system-ui"><a href="${original.replace(/"/g, '&quot;')}" style="color:#22d3ee;font-weight:800;text-decoration:none">Undo reader, back to the original page</a><span style="color:#a7a5b8"> or click Reader again, or press Esc</span></div>`;
+  const page = `<!doctype html><html><head><meta charset="utf-8"><style>body{background:#101016;color:#e8e6df;font:19px/1.65 Georgia,serif;max-width:720px;margin:24px auto;padding:0 20px}h1{font-size:30px}</style></head><body>${undoBar}${html}</body></html>`;
+  const readerTab = openSurfTab('data:text/html;charset=utf-8,' + encodeURIComponent(page), true);
+  readerTab.readerFrom = wc.getURL();
+  readerTab.title = 'Reader: ' + (activeTab ? activeTab.title : 'page');
+  send('notice', 'Reader on. Click Reader again to undo.');
+  pushState();
+});
+ipcMain.on('download-cancel', (e, id) => {
+  if (!guard(e)) return; const item = downloadItems.get(id);
+  if (item) { try { item.cancel(); } catch {} }
+});
+ipcMain.on('download-remove', (e, id) => {
+  if (!guard(e)) return; const rec = downloads.find((d) => d.id === id);
+  if (!rec) return;
+  if (rec.state === 'downloading') { const item = downloadItems.get(id); if (item) { try { item.cancel(); } catch {} } }
+  downloads = downloads.filter((d) => d.id !== id);
+  persistDownloads(); pushState();
+});
+ipcMain.on('downloads-clear-finished', (e) => {
+  if (!guard(e)) return;
+  downloads = downloads.filter((d) => d.state === 'downloading');
+  persistDownloads(); pushState();
 });
 ipcMain.on('download-open', (e, id) => {
   if (!guard(e)) return; const rec = downloads.find((d) => d.id === id);
@@ -562,14 +634,31 @@ ipcMain.on('download-open', (e, id) => {
     dialog.showMessageBox(win, { type: 'warning', buttons: ['Open anyway', 'Cancel'], defaultId: 1,
       message: `${rec.name} is a program file.`, detail: `SHA-256: ${rec.sha256}\nOnly open it if you trust where it came from.` })
       .then(({ response }) => { if (response === 0) shell.openPath(rec.path); });
-  } else shell.openPath(rec.path);
+  } else shell.openPath(rec.path).then((err) => { if (err) send('notice', 'Could not open: ' + err); });
 });
 ipcMain.on('download-folder', (e, id) => {
   if (!guard(e)) return; const rec = downloads.find((d) => d.id === id);
-  if (rec) shell.showItemInFolder(rec.path);
+  if (rec && fs.existsSync(rec.path)) shell.showItemInFolder(rec.path);
+  else shell.openPath(userFile('quarantine'));
 });
 ipcMain.handle('check-update', async (e) => {
   if (!guard(e)) return null;
-  // Update feed is set once the repository exists. Until then, say so plainly.
-  return { configured: false, version: app.getVersion(), message: 'Update check turns on when the release repository is live. This build updates by installing the newer version over it; logins and settings survive.' };
+  const current = app.getVersion();
+  try {
+    const https = require('node:https');
+    const latest = await new Promise((resolve, reject) => {
+      https.get('https://api.github.com/repos/MuseAiBot/Muse-Number-Three-Plus-Three/releases/latest',
+        { headers: { 'User-Agent': 'Muse-Number-Three-Plus-Three', Accept: 'application/vnd.github+json' } },
+        (res) => { let body = ''; res.on('data', (c) => { body += c; }); res.on('end', () => { try { resolve(JSON.parse(body)); } catch (err) { reject(err); } }); }
+      ).on('error', reject);
+    });
+    const tag = String(latest.tag_name || '').replace(/^v/, '');
+    const newer = tag && tag.split('.').map(Number).join('.') !== current
+      && tag.localeCompare(current, undefined, { numeric: true }) > 0;
+    return newer
+      ? { configured: true, version: current, latest: tag, url: latest.html_url, message: `Version ${tag} is out. You have ${current}. Opening the release page in Surf Fed.` }
+      : { configured: true, version: current, latest: tag || current, message: `You are on the latest version, ${current}.` };
+  } catch {
+    return { configured: false, version: current, message: 'Update check could not reach GitHub. You have version ' + current + '.' };
+  }
 });

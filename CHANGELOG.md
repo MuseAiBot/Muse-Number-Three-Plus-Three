@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+- Settings, Downloads, and Bookmarks panels actually show: they were opening underneath the page view, invisible. The page now shrinks to make room, panels update live, and Esc or Close puts them away.
+- Notices and site permission prompts moved into the bottom bar where they can be seen.
+- Bookmarks: delete per bookmark, duplicate star says already bookmarked, list updates live.
+- Downloads: list survives restart, cancel while downloading, remove from list, clear finished, duplicate filenames never overwrite, size and SHA-256 shown.
+- Settings toggles wired for real: auto send off inserts only, hold to talk, auto-read new replies, dark reader applies and removes right away, microphone picker, reading pitch and volume.
+- Reader is a toggle: click Reader again, press Esc, or use the Undo bar inside the reader page to go back to the original page. Button shows Undo reader while reader is on.
+- Slide bars down button: bottom voice and tab bars slide away for a fuller browser, click Slide bars up to bring them back.
+- Zoom shows its percent and resets with one click. Update check really checks the release page now.
+
 ## 1.1.0
 - Muse mode now holds all six Muses, order 3-2-1-4-5-6, Muse Number 3 first. Original Desktop Buddy logins unchanged, Muse 4, 5, and 6 get their own persistent sessions.
 - Switch by tab, tray menu, voice (switch to Muse Four, Five, or Six), or Ctrl+1 through Ctrl+6 by Muse number.

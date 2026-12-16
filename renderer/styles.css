@@ -29,6 +29,10 @@ button{cursor:pointer}button:hover{border-color:var(--accent)}
 #panel h2{margin:0 0 10px;font-size:18px}#panel label{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #222233}
 #panel .row{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid #222233;align-items:center}
 #panel .row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#notice{position:absolute;left:50%;transform:translateX(-50%);bottom:170px;background:#1d1d2b;border:1px solid var(--accent);border-radius:10px;padding:10px 16px;z-index:30;max-width:80vw}
-#permission{position:absolute;left:50%;transform:translateX(-50%);top:70px;background:#241a08;border:1px solid #facc15;border-radius:12px;padding:14px;z-index:40}
+#notice{background:#1d1d2b;border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin:4px 0}
+#permission{background:#241a08;border:1px solid #facc15;border-radius:12px;padding:10px 12px;margin:4px 0}
 [hidden]{display:none!important}
+#panel .panel-head{display:flex;justify-content:space-between;align-items:center}
+#reader.is-on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b0b10;font-weight:800}
+body.bars-hidden #bottombar{display:none}
+body.bars-hidden #view-spacer{bottom:0}

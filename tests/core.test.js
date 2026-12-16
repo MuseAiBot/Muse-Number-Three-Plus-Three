@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { parseCommand, needsCancelWindow, applyDictionary } = require('../src/lib/commands');
 const { normalizeInput } = require('../src/lib/url');
-const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload } = require('../src/lib/policy');
+const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload, uniqueDownloadName } = require('../src/lib/policy');
 const { sanitize } = require('../src/lib/settings');
 
 test('commands must be the whole utterance', () => {
@@ -56,4 +56,26 @@ test('settings sanitize clamps and defaults safe', () => {
   assert.equal(s.voiceModel, 'small.en');
   assert.equal(s.surfTabs.length, 0);
   assert.equal(sanitize(null).mode, 'muse');
+});
+
+test('download names never overwrite and stay safe', () => {
+  assert.equal(uniqueDownloadName('report.pdf', () => false), 'report.pdf');
+  assert.equal(uniqueDownloadName('report.pdf', (n) => n === 'report.pdf'), 'report (1).pdf');
+  assert.equal(uniqueDownloadName('a/b\\c.exe', () => false), 'a_b_c.exe');
+  assert.equal(uniqueDownloadName('', () => false), 'download');
+});
+test('downloads and bookmarks survive sanitize, junk dropped', () => {
+  const s = sanitize({
+    bookmarks: [{ url: 'https://example.com', title: 'Ex' }, { url: 'javascript:x', title: 'bad' }],
+    downloads: [
+      { id: '1', name: 'x.pdf', path: '/q/x.pdf', state: 'quarantined', sha256: 'a'.repeat(64) },
+      { id: '2', name: 'y.exe', path: '/q/y.exe', state: 'evil', sha256: 'nope' },
+      { name: 'no-id' },
+    ],
+  });
+  assert.equal(s.bookmarks.length, 1);
+  assert.equal(s.downloads.length, 2);
+  assert.equal(s.downloads[0].state, 'quarantined');
+  assert.equal(s.downloads[1].state, 'interrupted');
+  assert.equal(s.downloads[1].sha256, '');
 });

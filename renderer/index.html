@@ -21,13 +21,15 @@
     <button id="nav-home" type="button" title="Home">&#8962;</button>
     <input id="address" type="text" placeholder="Type a site or search" spellcheck="false" />
     <button id="bookmark" type="button" title="Bookmark this page">&#9733;</button>
-    <button id="reader" type="button" title="Reader view">Reader</button>
+    <button id="reader" type="button" title="Reader view on or off. Click again to undo.">Reader</button>
     <input id="find" type="text" placeholder="Find" spellcheck="false" />
     <button id="zoom-out" type="button">A-</button>
     <button id="zoom-in" type="button">A+</button>
+    <button id="zoom-reset" type="button" title="Reset zoom">100%</button>
   </div>
   <div class="spacer"></div>
   <span id="ad-stats" title="Ads and trackers blocked in Surf Fed"></span>
+  <button id="chrome-toggle" type="button" title="Slide the bottom bars away for a fuller browser. Click again to slide them back.">Slide bars down</button>
   <button id="panel-downloads" type="button">Downloads</button>
   <button id="panel-library" type="button">Bookmarks</button>
   <button id="panel-settings" type="button">Settings</button>
@@ -36,10 +38,10 @@
 <div id="view-spacer" aria-hidden="true"></div>
 
 <section id="panel" hidden></section>
-<div id="notice" hidden></div>
-<div id="permission" hidden></div>
 
 <footer id="bottombar">
+  <div id="permission" hidden></div>
+  <div id="notice" hidden></div>
   <div id="voice-row">
     <button id="mic" type="button" title="Dictate (Ctrl+Alt+Space)">&#127908; Dictate</button>
     <div id="level" aria-hidden="true"><div id="level-fill"></div></div>

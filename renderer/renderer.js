@@ -3,13 +3,22 @@ const $ = (id) => document.getElementById(id);
 let state = null, recorder = null, chunks = [], stream = null, levelTimer = null;
 let pendingAction = null, countdownTimer = null;
 
+let noticeTimer = null;
 function notice(msg) {
   const n = $('notice'); n.textContent = msg; n.hidden = false;
-  setTimeout(() => { n.hidden = true; }, 4500);
+  reportChromeHeight();
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { n.hidden = true; reportChromeHeight(); }, 4500);
 }
 function reportChromeHeight() {
-  buddy.chromeHeight($('bottombar').offsetHeight);
+  buddy.chromeHeight(document.body.classList.contains('bars-hidden') ? 0 : $('bottombar').offsetHeight);
 }
+$('chrome-toggle').onclick = () => {
+  const hidden = document.body.classList.toggle('bars-hidden');
+  $('chrome-toggle').textContent = hidden ? 'Slide bars up' : 'Slide bars down';
+  reportChromeHeight();
+  if (!hidden) notice('Bars back. Click Slide bars down for a fuller browser.');
+};
 function render(s) {
   state = s;
   $('mode-muse').classList.toggle('is-active', s.mode === 'muse');
@@ -69,6 +78,11 @@ function render(s) {
   }
   const set = s.settings;
   $('tts-rate').value = set.ttsRate;
+  const activeTab = s.surfTabs[s.activeSurf];
+  const readerOn = !!(activeTab && activeTab.reader);
+  $('reader').textContent = readerOn ? 'Undo reader' : 'Reader';
+  $('reader').classList.toggle('is-on', readerOn);
+  if (openPanelName === 'downloads' || openPanelName === 'library') renderPanel();
   reportChromeHeight();
 }
 buddy.onState(render);
@@ -95,8 +109,10 @@ $('nav-reload').onclick = () => buddy.surfNav('reload');
 $('nav-home').onclick = () => buddy.surfNav('home');
 $('bookmark').onclick = () => buddy.bookmarkCurrent();
 $('reader').onclick = () => buddy.reader();
-$('zoom-in').onclick = () => buddy.zoom(0.5);
-$('zoom-out').onclick = () => buddy.zoom(-0.5);
+async function applyZoom(delta) { const pct = await buddy.zoom(delta); if (pct) $('zoom-reset').textContent = pct + '%'; }
+$('zoom-in').onclick = () => applyZoom(0.5);
+$('zoom-out').onclick = () => applyZoom(-0.5);
+$('zoom-reset').onclick = () => applyZoom(0);
 $('address').addEventListener('keydown', async (e) => {
   if (e.key !== 'Enter') return;
   const r = await buddy.surfGo($('address').value);
@@ -214,7 +230,9 @@ async function handleTranscript(text) {
 }
 function runCommand(cmd) {
   switch (cmd.type) {
-    case 'send': return confirmAction('Sending', async () => { await insertTranscript(); buddy.sendEnter(); });
+    case 'send':
+      if (state && state.settings.autoSend === false) return confirmAction('Inserting only, auto send is off', async () => { await insertTranscript(); notice('Inserted. Auto send is off in Settings, press Send yourself.'); });
+      return confirmAction('Sending', async () => { await insertTranscript(); buddy.sendEnter(); });
     case 'clear': return confirmAction('Clearing dictation', () => { $('transcript').value = ''; });
     case 'newline': $('transcript').value += '\n'; break;
     case 'paragraph': $('transcript').value += '\n\n'; break;
@@ -260,7 +278,9 @@ async function insertTranscript() {
   if (ok) $('transcript').value = '';
   return ok;
 }
-$('mic').onclick = startDictation;
+$('mic').onclick = () => { if (!(state && state.settings.holdToTalk)) startDictation(); };
+$('mic').addEventListener('mousedown', () => { if (state && state.settings.holdToTalk && !(recorder && recorder.state === 'recording')) startDictation(); });
+$('mic').addEventListener('mouseup', () => { if (state && state.settings.holdToTalk) stopDictation(); });
 buddy.onToggleDictation(startDictation);
 $('insert').onclick = insertTranscript;
 $('send').onclick = async () => { if (await insertTranscript()) buddy.sendEnter(); };
@@ -273,22 +293,49 @@ $('transcript').addEventListener('keydown', async (e) => {
   }
 });
 
+// Auto-read: only when the setting is on, only new stable reply text.
+let autoReadBaseline = null, autoReadLast = '';
+setInterval(async () => {
+  if (!state || !state.settings.autoRead || state.mode !== 'muse') { autoReadBaseline = null; return; }
+  if ((recorder && recorder.state === 'recording') || speechSynthesis.speaking) return;
+  const text = await buddy.readTarget();
+  if (!text || text.length < 40) return;
+  if (autoReadBaseline === null) { autoReadBaseline = text; autoReadLast = text; return; }
+  if (text !== autoReadLast) { autoReadLast = text; speak(text); }
+}, 6000);
+
 // ---- Panels: settings, downloads, bookmarks and history ---------------------
-function togglePanel(html) {
-  const p = $('panel');
-  if (!p.hidden && p.dataset.html === html) { p.hidden = true; return; }
-  p.dataset.html = html; p.innerHTML = html; p.hidden = false;
-}
+let openPanelName = null;
 function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
-$('panel-settings').onclick = () => {
-  const s = state.settings;
-  const check = (key, label) => `<label>${label}<input type="checkbox" data-set="${key}" ${s[key] ? 'checked' : ''}></label>`;
-  togglePanel(`<h2>Settings</h2>
-    ${check('autoSend', 'Voice send it sends after the cancel window')}
-    ${check('holdToTalk', 'Hold to talk')}
-    ${check('autoRead', 'Read new replies aloud automatically')}
+function closePanel() {
+  openPanelName = null;
+  $('panel').hidden = true;
+  buddy.panelOpen(0);
+}
+function togglePanel(name) {
+  if (openPanelName === name) return closePanel();
+  openPanelName = name;
+  renderPanel();
+  $('panel').hidden = false;
+  // Reserve the panel width in the page view so the panel is never
+  // hidden underneath the native Muse or Surf Fed view.
+  buddy.panelOpen($('panel').offsetWidth);
+}
+function panelHead(title) {
+  return `<div class="panel-head"><h2>${title}</h2><button id="panel-close" type="button">Close</button></div>`;
+}
+function renderPanel() {
+  const p = $('panel');
+  if (!openPanelName || !state) return;
+  if (openPanelName === 'settings') {
+    const s = state.settings;
+    const check = (key, label) => `<label>${label}<input type="checkbox" data-set="${key}" ${s[key] ? 'checked' : ''}></label>`;
+    p.innerHTML = `${panelHead('Settings')}
+    ${check('autoSend', 'Voice send it presses Send after the cancel window')}
+    ${check('holdToTalk', 'Hold to talk (hold the Dictate button)')}
+    ${check('autoRead', 'Read new Muse replies aloud automatically')}
     ${check('adBlock', 'Surf Fed ad and tracker blocker')}
-    ${check('darkReader', 'Surf Fed dark reader')}
+    ${check('darkReader', 'Surf Fed dark reader (applies right away)')}
     ${check('cookieDismiss', 'Surf Fed cookie banner dismissal (clicks accept)')}
     ${check('notifications', 'Notifications')}
     ${check('minimizeToTray', 'Close button minimizes to tray')}
@@ -297,43 +344,76 @@ $('panel-settings').onclick = () => {
     <label>Voice model<select data-set-sel="voiceModel">
       ${['tiny.en', 'base.en', 'small.en', 'medium.en'].map((m) => `<option ${s.voiceModel === m ? 'selected' : ''}>${m}</option>`).join('')}
     </select></label>
+    <label>Microphone<select id="set-mic"><option value="">System default</option></select></label>
+    <label>Reading pitch<input type="range" min="0.5" max="2" step="0.1" data-set-range="ttsPitch" value="${s.ttsPitch}"></label>
+    <label>Reading volume<input type="range" min="0" max="1" step="0.1" data-set-range="ttsVolume" value="${s.ttsVolume}"></label>
     <label>History<select data-set-sel="historyRetention">
       <option value="keep" ${s.historyRetention === 'keep' ? 'selected' : ''}>Keep</option>
       <option value="clear-on-close" ${s.historyRetention === 'clear-on-close' ? 'selected' : ''}>Clear on close</option>
     </select></label>
     <div class="row"><span>Version ${esc(state.version)}. Unsigned build: Windows shows SmartScreen, choose More info, then Run anyway.</span></div>
     <div class="row"><button id="set-update">Check for updates</button><button id="set-clear-surf">Clear Surf Fed site data</button></div>
-    <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1 to Ctrl+6 switch Muse by number, All Muses tab shows three at a time and scrolls by three.</span></div>`);
-  document.querySelectorAll('[data-set]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.set]: el.checked }));
-  document.querySelectorAll('[data-set-sel]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.setSel]: el.value }));
-  document.querySelectorAll('[data-set-num]').forEach((el) => el.onchange = () => buddy.saveSettings({ cancelWindowMs: Number(el.value) * 1000 }));
-  $('set-update').onclick = async () => { const r = await buddy.checkUpdate(); notice(r.message); };
-  $('set-clear-surf').onclick = () => buddy.clearSurfData();
-};
-$('panel-downloads').onclick = () => {
-  const rows = state.downloads.map((d) => `<div class="row"><span title="${esc(d.sha256)}">${esc(d.name)}<br><small>${esc(d.state)}${d.dangerous ? ' - program file, quarantined' : ''}${d.total ? ` - ${Math.round(100 * d.received / d.total)}%` : ''}</small></span>
-    <button data-dl-open="${d.id}" ${d.state !== 'quarantined' ? 'disabled' : ''}>Open</button>
-    <button data-dl-folder="${d.id}">Folder</button></div>`).join('');
-  togglePanel(`<h2>Downloads (quarantine)</h2>${rows || '<div class="row"><span>No downloads yet. Downloads land in quarantine first, never auto-open.</span></div>'}`);
-  document.querySelectorAll('[data-dl-open]').forEach((b) => b.onclick = () => buddy.downloadOpen(b.dataset.dlOpen));
-  document.querySelectorAll('[data-dl-folder]').forEach((b) => b.onclick = () => buddy.downloadFolder(b.dataset.dlFolder));
-};
-$('panel-library').onclick = () => {
-  const bm = state.settings.bookmarks.map((b) => `<div class="row"><span>${esc(b.title)}</span><button data-open="${esc(b.url)}">Open</button></div>`).join('');
-  const hist = state.settings.history.slice(0, 30).map((h) => `<div class="row"><span>${esc(h.title || h.url)}</span><button data-open="${esc(h.url)}">Open</button></div>`).join('');
-  togglePanel(`<h2>Bookmarks</h2>${bm || '<div class="row"><span>No bookmarks yet.</span></div>'}
-    <h2 style="margin-top:16px">History</h2>${hist || '<div class="row"><span>No history yet.</span></div>'}
-    <div class="row"><button id="clear-history">Clear history</button></div>`);
-  document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { buddy.surfNew(b.dataset.open); $('panel').hidden = true; });
-  $('clear-history').onclick = () => { buddy.clearHistory(); $('panel').hidden = true; };
-};
+    <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1 to Ctrl+6 switch Muse by number, Esc undoes Reader, All Muses tab shows three at a time and scrolls by three.</span></div>`;
+    p.querySelectorAll('[data-set]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.set]: el.checked }));
+    p.querySelectorAll('[data-set-sel]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.setSel]: el.value }));
+    p.querySelectorAll('[data-set-num]').forEach((el) => el.onchange = () => buddy.saveSettings({ cancelWindowMs: Number(el.value) * 1000 }));
+    p.querySelectorAll('[data-set-range]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.setRange]: Number(el.value) }));
+    $('set-update').onclick = async () => {
+      const r = await buddy.checkUpdate();
+      notice(r.message);
+      if (r.url) { buddy.surfNew(r.url); closePanel(); }
+    };
+    $('set-clear-surf').onclick = () => buddy.clearSurfData();
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      navigator.mediaDevices.enumerateDevices().then((devices) => {
+        const sel = $('set-mic'); if (!sel) return;
+        devices.filter((d) => d.kind === 'audioinput').forEach((d, i) => {
+          const o = document.createElement('option');
+          o.value = d.deviceId; o.textContent = d.label || ('Microphone ' + (i + 1));
+          if (state.settings.micDeviceId === d.deviceId) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.onchange = () => buddy.saveSettings({ micDeviceId: sel.value });
+      }).catch(() => {});
+    }
+  } else if (openPanelName === 'downloads') {
+    const mb = (n) => n ? (n / 1048576).toFixed(1) + ' MB' : '';
+    const rows = state.downloads.map((d) => `<div class="row"><span title="${esc(d.sha256)}">${esc(d.name)}<br><small>${esc(d.state)}${d.missing ? ' - file missing' : ''}${d.dangerous ? ' - program file, quarantined' : ''}${d.total ? ` - ${Math.round(100 * d.received / d.total)}% of ${mb(d.total)}` : ''}${d.sha256 ? ' - SHA-256 ' + esc(d.sha256.slice(0, 12)) + '...' : ''}</small></span>
+      ${d.state === 'downloading' ? `<button data-dl-cancel="${d.id}">Cancel</button>` : ''}
+      <button data-dl-open="${d.id}" ${d.state !== 'quarantined' || d.missing ? 'disabled' : ''}>Open</button>
+      <button data-dl-folder="${d.id}">Folder</button>
+      <button data-dl-remove="${d.id}">Remove</button></div>`).join('');
+    p.innerHTML = `${panelHead('Downloads (quarantine)')}${rows || '<div class="row"><span>No downloads yet. Downloads land in quarantine first, never auto-open.</span></div>'}
+      <div class="row"><button id="dl-clear">Clear finished from list</button><span>Files stay in quarantine until you open or delete them.</span></div>`;
+    p.querySelectorAll('[data-dl-open]').forEach((b) => b.onclick = () => buddy.downloadOpen(b.dataset.dlOpen));
+    p.querySelectorAll('[data-dl-folder]').forEach((b) => b.onclick = () => buddy.downloadFolder(b.dataset.dlFolder));
+    p.querySelectorAll('[data-dl-cancel]').forEach((b) => b.onclick = () => buddy.downloadCancel(b.dataset.dlCancel));
+    p.querySelectorAll('[data-dl-remove]').forEach((b) => b.onclick = () => buddy.downloadRemove(b.dataset.dlRemove));
+    $('dl-clear').onclick = () => buddy.downloadsClearFinished();
+  } else if (openPanelName === 'library') {
+    const bm = state.settings.bookmarks.map((b) => `<div class="row"><span>${esc(b.title)}<br><small>${esc(b.url)}</small></span><button data-open="${esc(b.url)}">Open</button><button data-bm-remove="${esc(b.url)}">Delete</button></div>`).join('');
+    const hist = state.settings.history.slice(0, 30).map((h) => `<div class="row"><span>${esc(h.title || h.url)}<br><small>${esc(h.url)}</small></span><button data-open="${esc(h.url)}">Open</button></div>`).join('');
+    p.innerHTML = `${panelHead('Bookmarks')}${bm || '<div class="row"><span>No bookmarks yet. In Surf Fed, click the star to bookmark the page.</span></div>'}
+      <h2 style="margin-top:16px">History</h2>${hist || '<div class="row"><span>No history yet.</span></div>'}
+      <div class="row"><button id="clear-history">Clear history</button></div>`;
+    p.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => { buddy.surfNew(b.dataset.open); closePanel(); });
+    p.querySelectorAll('[data-bm-remove]').forEach((b) => b.onclick = () => buddy.bookmarkRemove(b.dataset.bmRemove));
+    $('clear-history').onclick = () => buddy.clearHistory();
+  }
+  const closeBtn = $('panel-close');
+  if (closeBtn) closeBtn.onclick = closePanel;
+}
+$('panel-settings').onclick = () => togglePanel('settings');
+$('panel-downloads').onclick = () => togglePanel('downloads');
+$('panel-library').onclick = () => togglePanel('library');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPanelName) closePanel(); });
 buddy.onPermissionAsk(({ id, origin, permission }) => {
   const box = $('permission');
   box.innerHTML = `<div>${esc(origin)} asks for: ${esc(permission)}</div>
     <div style="margin-top:8px;display:flex;gap:8px"><button id="perm-allow">Allow</button>
     <button id="perm-deny">Deny</button><label><input type="checkbox" id="perm-remember"> Remember</label></div>`;
-  box.hidden = false;
-  const answer = (allow) => { buddy.permissionAnswer(id, allow, $('perm-remember').checked); box.hidden = true; };
+  box.hidden = false; reportChromeHeight();
+  const answer = (allow) => { buddy.permissionAnswer(id, allow, $('perm-remember').checked); box.hidden = true; reportChromeHeight(); };
   $('perm-allow').onclick = () => answer(true);
   $('perm-deny').onclick = () => answer(false);
 });

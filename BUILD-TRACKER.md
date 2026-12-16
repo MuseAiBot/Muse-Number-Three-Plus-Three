@@ -60,6 +60,11 @@ issues, they get written here so the next build fixes the right thing.
 - All fixed in v1.6.1. Do not install v1.6.0, install v1.6.1.
 - Proof: tests 12/12, launch check clean (no JS errors, v1.6.0 threw socialView on startup), Windows run 49722618381 every step green incl dictation gate, release v1.6.1 read back, Setup 162,660,021 SHA 6b2e16d4, Portable 162,413,797 SHA 3a1ec2cd. Checksum guard needed three fixes (missing-glob, sha256sum glob, spaced filenames) before green.
 
+## v1.6.2 Muse login fix (2026-12-16)
+- Git-FED reported Muse login forced to Surf Fed at https://auth.meta.com/hatch/session/bootstrap/ and rendered blank there. Cause: auth.meta.com was missing from known identity hosts, so slot navigation and window-open routing treated Muse sign-in as an ordinary external link and opened it in Surf Fed's separate session.
+- Fix: auth.meta.com, accounts.meta.com, login.meta.com, Accounts Center, Facebook login/OAuth, and Instagram login/OAuth stay in the originating Muse instance. Ordinary Meta/Facebook pages still go to Surf Fed. Regression test covers the exact bootstrap URL.
+- Proof: recorded after build.
+
 ## Batches ordered 2026-12-15, all of the list, in batches
 - Batch 1 v1.3.0: split view, screenshot to notepad, command palette. SHIPPED.
 - Batch 2 v1.4.0: MuseAi Social mode, access health board. SHIPPED.

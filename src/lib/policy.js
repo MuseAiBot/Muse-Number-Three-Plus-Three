@@ -5,14 +5,31 @@
 const AUTH_HOSTS = new Set([
   'accounts.google.com', 'login.microsoftonline.com', 'login.live.com',
   'appleid.apple.com', 'login.yahoo.com',
+  // Muse sign-in bootstraps through Meta auth. This must stay in the
+  // Muse slot that started it, with that slot's persistent partition.
+  // Sending it to Surf Fed uses the wrong session and can render blank.
+  'auth.meta.com', 'accounts.meta.com', 'login.meta.com',
+  'accountscenter.facebook.com', 'accountscenter.instagram.com',
 ]);
 const AUTH_PATHS = [/\/oauth2?\//i, /\/openid/i, /\/authorize(\?|$)/i, /\/connect\/authorize/i];
 function hostOf(url) { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } }
 function isMuseUrl(url) { const h = hostOf(url); return h === 'muse.ai' || h.endsWith('.muse.ai'); }
 function isAuthUrl(url) {
-  // Auth treatment only on known identity hosts. An auth-looking path on
-  // an arbitrary host is an ordinary link and goes to Surf Fed.
-  return AUTH_HOSTS.has(hostOf(url));
+  // Auth treatment only on known identity hosts, or known identity paths
+  // on Meta's own account hosts. An auth-looking path on an arbitrary
+  // host is an ordinary link and goes to Surf Fed.
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  const h = u.hostname.toLowerCase();
+  if (AUTH_HOSTS.has(h)) return true;
+  const path = u.pathname.toLowerCase();
+  if (['facebook.com', 'www.facebook.com', 'm.facebook.com'].includes(h)) {
+    return path.startsWith('/login') || path.startsWith('/dialog/oauth') || path.startsWith('/oauth');
+  }
+  if (['instagram.com', 'www.instagram.com'].includes(h)) {
+    return path.startsWith('/accounts/login') || path.startsWith('/oauth');
+  }
+  return false;
 }
 function mailtoTab(url) {
   const to = url.slice('mailto:'.length).split('?')[0];
@@ -28,7 +45,7 @@ function classifyWindowOpen(url, disposition) {
   if (scheme === 'about:') return { action: 'auth-popup' };
   if (scheme === 'mailto:') return mailtoTab(url);
   if (scheme !== 'http:' && scheme !== 'https:') return { action: 'block', reason: `Kept inside the app. That link tried to open another program (${scheme}), so it was stopped.` };
-  if (isAuthUrl(url) && (disposition === 'new-window' || disposition === undefined)) return { action: 'auth-popup' };
+  if (isAuthUrl(url)) return { action: 'auth-popup' };
   if (isMuseUrl(url)) return { action: 'surf-tab', url };
   return { action: 'surf-tab', url };
 }

@@ -126,3 +126,16 @@ test('v1.6.1 audit regressions', () => {
   assert.equal(isDangerousDownload('setup.exe '), true);
   assert.equal(isDangerousDownload('setup.hta'), true);
 });
+
+test('Muse Meta login stays in the Muse instance, never Surf Fed', () => {
+  const login = 'https://auth.meta.com/hatch/session/bootstrap/';
+  assert.equal(classifySlotNavigation(login).action, 'allow');
+  for (const disposition of ['new-window', 'foreground-tab', 'background-tab', undefined]) {
+    assert.equal(classifyWindowOpen(login, disposition).action, 'auth-popup');
+  }
+  assert.equal(classifySlotNavigation('https://www.facebook.com/login/').action, 'allow');
+  assert.equal(classifySlotNavigation('https://www.instagram.com/accounts/login/').action, 'allow');
+  assert.equal(classifySlotNavigation('https://www.meta.com/').action, 'surf-tab');
+  assert.equal(classifySlotNavigation('https://www.facebook.com/Git-FED').action, 'surf-tab');
+  assert.equal(classifySlotNavigation('https://auth.meta.com.evil.example/hatch/session/bootstrap/').action, 'surf-tab');
+});

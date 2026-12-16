@@ -5,6 +5,8 @@ const { parseCommand, needsCancelWindow, applyDictionary } = require('../src/lib
 const { normalizeInput } = require('../src/lib/url');
 const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload, uniqueDownloadName } = require('../src/lib/policy');
 const { sanitize } = require('../src/lib/settings');
+const { extractPdfText } = require('../src/lib/pdftext');
+const zlib = require('node:zlib');
 
 test('commands must be the whole utterance', () => {
   assert.deepEqual(parseCommand('Send it.'), { type: 'send' });
@@ -91,4 +93,17 @@ test('notepad tabs shared, migrated, and limited', () => {
   assert.equal(many.noteTabs.length, 20);
   assert.equal(many.noteTabs[0].body.length, 50000);
   assert.equal(many.activeNoteTab, 19);
+});
+
+test('pdf import extracts the text layer', () => {
+  const content = 'BT /F1 12 Tf (Hello notepad) Tj 0 -14 Td [(Second) 40 ( line)] TJ ET';
+  const stream = zlib.deflateSync(Buffer.from(content, 'latin1'));
+  const pdf = Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj<</Length ' + stream.length + '/Filter/FlateDecode>>stream\n', 'latin1'),
+    stream,
+    Buffer.from('\nendstream endobj\n%%EOF', 'latin1'),
+  ]);
+  const text = extractPdfText(pdf);
+  assert.match(text, /Hello notepad/);
+  assert.match(text, /Second line/);
 });

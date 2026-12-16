@@ -19,6 +19,7 @@ const { SettingsStore } = require('./src/lib/settings');
 const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload, uniqueDownloadName } = require('./src/lib/policy');
 const { normalizeInput } = require('./src/lib/url');
 const { parseCommand, applyDictionary } = require('./src/lib/commands');
+const { extractPdfText } = require('./src/lib/pdftext');
 
 const MUSE_URL = 'https://muse.ai';
 // Muse Number 3 stays first, the daily driver. The original Desktop Buddy
@@ -668,6 +669,29 @@ ipcMain.handle('notes-export', async (e, { format, title, body }) => {
     return { path: filePath };
   } catch (err) {
     return { error: 'Could not save: ' + err.message };
+  }
+});
+ipcMain.handle('notes-import', async (e) => {
+  if (!guard(e)) return { error: 'denied' };
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Import into notepad',
+    properties: ['openFile'],
+    filters: [{ name: 'Notes', extensions: ['txt', 'md', 'pdf', 'log', 'csv', 'json'] }],
+  });
+  if (canceled || !filePaths.length) return { cancelled: true };
+  const file = filePaths[0];
+  try {
+    const title = path.basename(file).replace(/\.[^.]+$/, '').slice(0, 60) || 'Imported note';
+    let body = '';
+    if (/\.pdf$/i.test(file)) {
+      body = extractPdfText(fs.readFileSync(file));
+      if (!body) return { error: 'That PDF has no text layer to import. Scanned image PDFs cannot be read as notes.' };
+    } else {
+      body = fs.readFileSync(file, 'utf8');
+    }
+    return { title, body: body.slice(0, 50000), truncated: body.length > 50000 };
+  } catch (err) {
+    return { error: 'Could not import: ' + err.message };
   }
 });
 ipcMain.handle('check-update', async (e) => {

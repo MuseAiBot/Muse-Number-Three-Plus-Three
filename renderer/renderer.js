@@ -370,6 +370,7 @@ function renderRightBar() {
       <button data-notes-save="md">Markdown</button>
       <button data-notes-save="pdf">PDF</button>
       <button id="notes-save-all">All tabs as text</button></div>
+    <div class="row"><span>Import into a new note tab:</span><button id="notes-import">Import text or PDF</button></div>
     <h2 style="margin-top:16px">Surf Fed extensions</h2>
     ${check('adBlock', 'Ad and tracker blocker')}
     ${check('darkReader', 'Dark reader')}
@@ -424,6 +425,18 @@ function renderRightBar() {
       .map((n) => n.title + '\n\n' + n.body).join('\n\n---\n\n');
     const r = await buddy.notesExport('txt', 'all-notes', all);
     notice(r.path ? 'Saved to ' + r.path : r.cancelled ? 'Save cancelled.' : r.error);
+  };
+  $('notes-import').onclick = async () => {
+    if (state.settings.noteTabs.length >= 20) return notice('Notepad limit reached: 20 tabs. Delete a tab before importing.');
+    const r = await buddy.notesImport();
+    if (r.cancelled) return;
+    if (r.error) return notice(r.error);
+    clearTimeout(notesSaveTimer);
+    const noteTabs = state.settings.noteTabs.map((n, i) => i === active
+      ? { ...n, title: $('note-title').value || n.title, body: notes.value } : n);
+    noteTabs.push({ id: 'note-' + Date.now(), title: r.title, body: r.body });
+    buddy.saveSettings({ noteTabs, activeNoteTab: noteTabs.length - 1 });
+    notice(r.truncated ? 'Imported, trimmed to the 50,000 character tab limit.' : 'Imported into a new note tab.');
   };
   el.querySelectorAll('[data-ext]').forEach((input) => input.onchange = () => buddy.saveSettings({ [input.dataset.ext]: input.checked }));
 }

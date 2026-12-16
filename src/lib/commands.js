@@ -65,6 +65,12 @@ const COMMANDS = new Map([
   ['theme toxic', { type: 'theme', theme: 'toxic' }],
   ['theme blood moon', { type: 'theme', theme: 'blood-moon' }],
   ['theme arctic', { type: 'theme', theme: 'arctic' }],
+  ['theme rainbow riot', { type: 'theme', theme: 'rainbow-riot' }],
+  ['theme rainbow', { type: 'theme', theme: 'rainbow-riot' }],
+  ['theme sunset drive', { type: 'theme', theme: 'sunset-drive' }],
+  ['theme sunset', { type: 'theme', theme: 'sunset-drive' }],
+  ['theme candy arcade', { type: 'theme', theme: 'candy-arcade' }],
+  ['theme candy', { type: 'theme', theme: 'candy-arcade' }],
 ]);
 function normalize(text) {
   return String(text || '').trim().toLowerCase().replace(/[.!?]+$/g, '').replace(/\s+/g, ' ');

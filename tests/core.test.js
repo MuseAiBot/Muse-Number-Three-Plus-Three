@@ -161,3 +161,13 @@ test('custom All Muses set any three any order', () => {
   assert.deepEqual(parseCommand('showing 1-5-3').numbers, [1, 5, 3]);
   assert.deepEqual(parseCommand('swap muse three and muse four').numbers, [3, 4]);
 });
+
+test('dynamic multi-color themes and UI effects setting', () => {
+  assert.equal(sanitize({ theme: 'rainbow-riot' }).theme, 'rainbow-riot');
+  assert.equal(sanitize({ theme: 'sunset-drive' }).theme, 'sunset-drive');
+  assert.equal(sanitize({ theme: 'candy-arcade' }).theme, 'candy-arcade');
+  assert.equal(sanitize({}).uiEffects, true);
+  assert.equal(sanitize({ uiEffects: false }).uiEffects, false);
+  assert.equal(parseCommand('theme rainbow').theme, 'rainbow-riot');
+  assert.equal(parseCommand('theme candy').theme, 'candy-arcade');
+});

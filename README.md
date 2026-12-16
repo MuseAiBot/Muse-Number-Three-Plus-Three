@@ -32,10 +32,14 @@ browser mode inside the same app, local voice dictation, and text to speech.
 - **Text to speech.** Read that reads the latest reply or selected text
   aloud, with voice picker, speed, pause, resume, and stop. Code blocks
   and raw links are skipped.
-- **Cool themes.** Ten saved themes: Midnight, FED Red, Cyberpunk,
-  Matrix, Vaporwave, Ocean Abyss, Royal Gold, Toxic Slime, Blood Moon,
-  and Arctic Ice. Use the Theme button, Settings swatches, Ctrl+K, or
-  say next theme.
+- **Dynamic multi-color themes.** Thirteen saved themes, each with a
+  six-color palette: Midnight, FED Red, Cyberpunk, Matrix, Vaporwave,
+  Ocean Abyss, Royal Gold, Toxic Slime, Blood Moon, Arctic Ice, Rainbow
+  Riot, Sunset Drive, and Candy Arcade. Bars flow through the palette,
+  each Muse tab owns a color, mode buttons differ, and UI effects add
+  hover lift, glow, click ripple, panel slide-in, and notice pop.
+  Use the Theme button, Settings swatches, Ctrl+K, or say next theme.
+  Dynamic effects can be turned off in Settings.
 - **Proper desktop behavior.** Settings, window and tab memory, crash
   restore, tray icon, notifications, single instance, downloads quarantine
   with SHA-256 and a hard warning on program files, per site permission

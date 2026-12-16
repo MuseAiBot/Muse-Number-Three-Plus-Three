@@ -15,6 +15,9 @@ const THEMES = [
   ['toxic', 'Toxic Slime', 'Acid green and purple', '#3f6212', '#701a75'],
   ['blood-moon', 'Blood Moon', 'Crimson and amber', '#881337', '#7c2d12'],
   ['arctic', 'Arctic Ice', 'Frozen blue and white', '#075985', '#155e75'],
+  ['rainbow-riot', 'Rainbow Riot', 'Every color, all at once', '#7f1d1d', '#1e3a8a'],
+  ['sunset-drive', 'Sunset Drive', 'Orange, pink, purple dusk', '#9a3412', '#581c87'],
+  ['candy-arcade', 'Candy Arcade', 'Bubblegum, mint, grape soda', '#9d174d', '#065f46'],
 ];
 function themeName(id) { const hit = THEMES.find(([v]) => v === id); return hit ? hit[1] : 'Midnight'; }
 function applyTheme(id) {
@@ -86,6 +89,7 @@ $('chrome-toggle').onclick = () => {
 function render(s) {
   state = s;
   applyTheme(s.settings.theme);
+  document.body.classList.toggle('fx-off', s.settings.uiEffects === false);
   $('mode-muse').classList.toggle('is-active', s.mode === 'muse');
   $('mode-surf').classList.toggle('is-active', s.mode === 'surf');
   $('mode-social').classList.toggle('is-active', s.mode === 'social');
@@ -219,6 +223,20 @@ window.addEventListener('resize', () => {
 });
 
 $('theme-cycle').onclick = nextTheme;
+document.addEventListener('pointerdown', (e) => {
+  if (document.body.classList.contains('fx-off')) return;
+  const btn = e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  const rect = btn.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  ripple.className = 'fx-ripple';
+  const size = Math.max(rect.width, rect.height) * 2;
+  ripple.style.width = ripple.style.height = size + 'px';
+  ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 650);
+});
 $('mode-muse').onclick = () => buddy.setMode('muse');
 $('mode-surf').onclick = () => buddy.setMode('surf');
 $('mode-social').onclick = () => buddy.setMode('social');
@@ -860,6 +878,7 @@ function renderPanel() {
     <label>Reading volume<input type="range" min="0" max="1" step="0.1" data-set-range="ttsVolume" value="${s.ttsVolume}"></label>
     <div class="row"><span><strong>Theme</strong><br><small>Click one. It applies right away and stays saved.</small></span></div>
     <div class="theme-grid">${THEMES.map(([id, name, desc, a, b]) => `<button type="button" class="theme-card ${s.theme === id ? 'is-on' : ''}" data-theme-choice="${id}"><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div>
+    ${check('uiEffects', 'Dynamic UI effects (flowing colors, glow, ripple)')}
     <label>Animated tabs<select data-set-sel="tabAnimation">
       ${[['glow', 'Glow (active tab breathes)'], ['slide', 'Slide (gradient flows)'], ['wave', 'Wave (tabs ripple)'], ['pulse', 'Pulse (active tab fades)'], ['none', 'None']].map(([v, label]) => `<option value="${v}" ${s.tabAnimation === v ? 'selected' : ''}>${label}</option>`).join('')}
     </select></label>

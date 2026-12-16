@@ -14,7 +14,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow', theme: 'midnight', notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
+  downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
@@ -39,7 +39,8 @@ function sanitize(raw) {
   if (!['tiny.en', 'base.en', 'small.en', 'medium.en'].includes(s.voiceModel)) s.voiceModel = 'small.en';
   if (!['keep', 'clear-on-close'].includes(s.historyRetention)) s.historyRetention = 'keep';
   if (!['glow', 'slide', 'wave', 'pulse', 'none'].includes(s.tabAnimation)) s.tabAnimation = 'glow';
-  if (!['midnight', 'fed-red', 'cyberpunk', 'matrix', 'vaporwave', 'ocean', 'royal-gold', 'toxic', 'blood-moon', 'arctic'].includes(s.theme)) s.theme = 'midnight';
+  if (!['midnight', 'fed-red', 'cyberpunk', 'matrix', 'vaporwave', 'ocean', 'royal-gold', 'toxic', 'blood-moon', 'arctic', 'rainbow-riot', 'sunset-drive', 'candy-arcade'].includes(s.theme)) s.theme = 'midnight';
+  s.uiEffects = s.uiEffects !== false;
   const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.url).slice(0, 200) });
   s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry) : [];
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500).map(cleanEntry) : [];

@@ -365,6 +365,11 @@ function renderRightBar() {
       <button id="notes-insert">Insert into Muse</button>
       <button id="notes-copy">Copy</button>
       <button id="notes-clear">Clear</button></div>
+    <div class="row"><span>Save to computer:</span>
+      <button data-notes-save="txt">Text</button>
+      <button data-notes-save="md">Markdown</button>
+      <button data-notes-save="pdf">PDF</button>
+      <button id="notes-save-all">All tabs as text</button></div>
     <h2 style="margin-top:16px">Surf Fed extensions</h2>
     ${check('adBlock', 'Ad and tracker blocker')}
     ${check('darkReader', 'Dark reader')}
@@ -410,6 +415,16 @@ function renderRightBar() {
   };
   $('notes-copy').onclick = async () => { await navigator.clipboard.writeText(notes.value); notice('Notes copied.'); };
   $('notes-clear').onclick = () => { notes.value = ''; count(); saveNotes(); notice('Note tab cleared.'); };
+  el.querySelectorAll('[data-notes-save]').forEach((b) => b.onclick = async () => {
+    const r = await buddy.notesExport(b.dataset.notesSave, $('note-title').value || 'notes', notes.value);
+    notice(r.path ? 'Saved to ' + r.path : r.cancelled ? 'Save cancelled.' : r.error);
+  });
+  $('notes-save-all').onclick = async () => {
+    const all = state.settings.noteTabs.map((n, i) => (i === active ? { ...n, body: notes.value } : n))
+      .map((n) => n.title + '\n\n' + n.body).join('\n\n---\n\n');
+    const r = await buddy.notesExport('txt', 'all-notes', all);
+    notice(r.path ? 'Saved to ' + r.path : r.cancelled ? 'Save cancelled.' : r.error);
+  };
   el.querySelectorAll('[data-ext]').forEach((input) => input.onchange = () => buddy.saveSettings({ [input.dataset.ext]: input.checked }));
 }
 $('left-toggle').onclick = () => {

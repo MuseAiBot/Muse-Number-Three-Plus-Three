@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('buddy', {
   downloadRemove: (id) => ipcRenderer.send('download-remove', id),
   downloadsClearFinished: () => ipcRenderer.send('downloads-clear-finished'),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
+  notesExport: (format, title, body) => ipcRenderer.invoke('notes-export', { format, title, body }),
   onState: (fn) => ipcRenderer.on('state', (_e, s) => fn(s)),
   onNotice: (fn) => ipcRenderer.on('notice', (_e, m) => fn(m)),
   onToggleDictation: (fn) => ipcRenderer.on('toggle-dictation', () => fn()),

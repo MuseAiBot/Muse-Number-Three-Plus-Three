@@ -642,6 +642,34 @@ ipcMain.on('download-folder', (e, id) => {
   if (rec && fs.existsSync(rec.path)) shell.showItemInFolder(rec.path);
   else shell.openPath(userFile('quarantine'));
 });
+ipcMain.handle('notes-export', async (e, { format, title, body }) => {
+  if (!guard(e)) return { error: 'denied' };
+  const safeTitle = String(title || 'notes').replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'notes';
+  const ext = format === 'pdf' ? 'pdf' : format === 'md' ? 'md' : 'txt';
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Save notes',
+    defaultPath: path.join(app.getPath('documents'), `${safeTitle}.${ext}`),
+    filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
+  });
+  if (canceled || !filePath) return { cancelled: true };
+  try {
+    if (ext === 'pdf') {
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const html = `<!doctype html><html><head><meta charset="utf-8"><style>body{font:14px/1.6 system-ui;margin:48px;color:#111}h1{font-size:22px}pre{white-space:pre-wrap;font:inherit}</style></head><body><h1>${esc(title)}</h1><pre>${esc(body)}</pre></body></html>`;
+      const pdfWin = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+      await pdfWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+      const pdf = await pdfWin.webContents.printToPDF({ printBackground: false });
+      pdfWin.close();
+      fs.writeFileSync(filePath, pdf);
+    } else {
+      const text = ext === 'md' ? `# ${title}\n\n${body}\n` : `${title}\n\n${body}\n`;
+      fs.writeFileSync(filePath, text, 'utf8');
+    }
+    return { path: filePath };
+  } catch (err) {
+    return { error: 'Could not save: ' + err.message };
+  }
+});
 ipcMain.handle('check-update', async (e) => {
   if (!guard(e)) return null;
   const current = app.getVersion();

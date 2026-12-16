@@ -353,7 +353,7 @@ function renderRightBar() {
   const s = state.settings;
   const check = (key, label) => `<label>${label}<input type="checkbox" data-ext="${key}" ${s[key] ? 'checked' : ''}></label>`;
   el.innerHTML = `<h2>Built-in extensions</h2>
-    <div class="row"><span><strong>Notepad</strong><br><small>Whole app, Muse and Surf Fed. Saves itself.</small></span></div>
+    <div class="row"><span><strong>Notepad</strong><br><small>Whole app, Muse and Surf Fed. One shared notepad, every extension sees the same notes. Saves itself.</small></span></div>
     <textarea id="notes" placeholder="Type notes here. They stay saved in the app.">${esc(s.notes)}</textarea>
     <div class="row"><span id="notes-count"></span>
       <button id="notes-insert">Insert into Muse</button>

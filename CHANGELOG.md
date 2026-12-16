@@ -8,7 +8,7 @@
 - Settings toggles wired for real: auto send off inserts only, hold to talk, auto-read new replies, dark reader applies and removes right away, microphone picker, reading pitch and volume.
 - Reader is a toggle: click Reader again, press Esc, or use the Undo bar inside the reader page to go back to the original page. Button shows Undo reader while reader is on.
 - Left and right side bars, both toggleable. They pop out as their own slot beside the Muse, never over it; in Surf Fed they are plain side bars. Left bar: Muses, Surf Fed tabs, bookmarks, history. Right bar: built-in extensions.
-- Notepad built-in extension for the entire application, Muse mode and Surf Fed alike. Saves itself, word count, insert into Muse, copy, clear.
+- Notepad built-in extension for the entire application, Muse mode and Surf Fed alike. One shared notepad, every extension sees the same notes. Saves itself, word count, insert into Muse, copy, clear.
 - Slimmer top bar: the 3+3 address bar row takes less room.
 - Animated tabs, interchangeable in Settings: Glow, Slide, Wave, Pulse, or None. Lightweight transform and shadow only.
 - Strict in-app redirection, no exceptions: every link and redirect stays in Surf Fed. Email links open Gmail compose in a Surf Fed tab, links that try to launch another program are stopped inside the app, and nothing hands off to a default browser. Sign-in popups stay inside the app in the same session so logins complete.

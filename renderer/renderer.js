@@ -30,6 +30,9 @@ function render(s) {
   $('mode-surf').classList.toggle('is-active', s.mode === 'surf');
   $('mode-social').classList.toggle('is-active', s.mode === 'social');
   $('surf-tools').hidden = s.mode !== 'surf';
+  $('muse-tools').hidden = s.mode === 'surf';
+  $('muse-reload').textContent = s.mode === 'social' ? '\u21bb Reload Social' : '\u21bb Reload Muse';
+  $('muse-home').textContent = s.mode === 'social' ? '\u2302 Social home' : '\u2302 Muse home';
   $('ad-stats').textContent = s.settings.adBlock ? `${s.adStats.blocked} blocked` : '';
   const bar = $('tabbar'); bar.innerHTML = '';
   if (s.mode === 'muse') {
@@ -130,6 +133,9 @@ window.addEventListener('resize', () => {
 $('mode-muse').onclick = () => buddy.setMode('muse');
 $('mode-surf').onclick = () => buddy.setMode('surf');
 $('mode-social').onclick = () => buddy.setMode('social');
+$('muse-back').onclick = () => buddy.pageNav('back');
+$('muse-reload').onclick = () => buddy.pageNav('reload');
+$('muse-home').onclick = () => buddy.pageNav('home');
 $('nav-back').onclick = () => buddy.surfNav('back');
 $('nav-forward').onclick = () => buddy.surfNav('forward');
 $('nav-reload').onclick = () => buddy.surfNav('reload');
@@ -159,6 +165,9 @@ $('address').addEventListener('keydown', async (e) => {
 $('find').addEventListener('input', (e) => e.target.value ? buddy.find(e.target.value) : buddy.findStop());
 document.addEventListener('keydown', (e) => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName || '');
+  if (!typing && (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r'))) {
+    e.preventDefault(); buddy.pageNav(e.shiftKey ? 'reload-hard' : 'reload'); return;
+  }
   if (typing) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') { e.preventDefault(); buddy.surfNew(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') { e.preventDefault(); buddy.setMode('surf'); $('address').focus(); $('address').select(); }
@@ -296,8 +305,10 @@ function runCommand(cmd) {
     case 'stop-reading': $('tts-stop').click(); break;
     case 'stop-listening': stopDictation(); break;
     case 'scroll': buddy.scroll(cmd.direction); break;
-    case 'back': state && state.mode === 'surf' ? buddy.surfNav('back') : notice('Back is a Surf Fed command.'); break;
-    case 'forward': state && state.mode === 'surf' ? buddy.surfNav('forward') : notice('Forward is a Surf Fed command.'); break;
+    case 'back': buddy.pageNav('back'); break;
+    case 'forward': buddy.pageNav('forward'); break;
+    case 'reload': buddy.pageNav('reload'); break;
+    case 'home': buddy.pageNav('home'); break;
     case 'new-tab': buddy.surfNew(); break;
     case 'close-tab': if (state && state.mode === 'surf') confirmAction('Closing tab', () => buddy.surfClose(state.activeSurf)); break;
     case 'bookmark': buddy.bookmarkCurrent(); break;
@@ -372,6 +383,8 @@ const PALETTE_COMMANDS = [
   ['Surf Fed mode', () => buddy.setMode('surf')],
   ['Muse mode', () => buddy.setMode('muse')],
   ['MuseAi Social mode', () => buddy.setMode('social')],
+  ['Reload this Muse', () => buddy.pageNav('reload')],
+  ['Muse home', () => buddy.pageNav('home')],
   ['Access health check', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); runHealthCheck(); }],
   ['Reader on or off', () => { buddy.setMode('surf'); buddy.reader(); }],
   ['Split view on or off', () => { buddy.setMode('surf'); $('split').click(); }],

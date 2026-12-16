@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('buddy', {
   surfActivate: (i) => ipcRenderer.send('surf-activate', i),
   surfClose: (i) => ipcRenderer.send('surf-close', i),
   surfNav: (a) => ipcRenderer.send('surf-nav', a),
+  pageNav: (a) => ipcRenderer.send('page-nav', a),
   surfGo: (raw) => ipcRenderer.invoke('surf-go', raw),
   chromeHeight: (h) => ipcRenderer.send('chrome-height', h),
   saveSettings: (patch) => ipcRenderer.invoke('save-settings', patch),

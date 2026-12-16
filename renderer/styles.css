@@ -8,7 +8,8 @@ button{cursor:pointer}button:hover{border-color:var(--accent)}
 .mode-switch{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .mode{border:0;border-radius:0;padding:5px 12px;font-weight:700;background:transparent}
 .mode.is-active{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b0b10}
-#surf-tools{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+#surf-tools,#muse-tools{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+#muse-reload{font-weight:800;border-color:#155e75}
 #address{flex:1;min-width:160px}#find{width:90px}
 .spacer{flex:1}#ad-stats{color:var(--muted);font-size:12px;white-space:nowrap}
 #view-spacer{position:absolute;top:44px;left:0;right:0;bottom:96px;background:#0b0b10}

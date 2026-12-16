@@ -167,6 +167,14 @@ function attachRouting(webContents, role) {
     return { action: 'deny' };
   });
   webContents.on('did-create-window', (child) => attachRouting(child.webContents, role));
+  webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const key = String(input.key || '').toLowerCase();
+    if (key === 'f5' || ((input.control || input.meta) && key === 'r')) {
+      event.preventDefault();
+      if (input.shift) webContents.reloadIgnoringCache(); else webContents.reload();
+    }
+  });
   webContents.on('will-navigate', (event, url) => {
     // Strict in-app redirection, no exceptions: nothing ever hands off
     // to a default browser or another program.
@@ -520,13 +528,39 @@ ipcMain.on('all-page', (e, delta) => {
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });
 ipcMain.on('surf-close', (e, i) => { if (guard(e)) closeSurfTab(i); });
-ipcMain.on('surf-nav', (e, action) => {
-  if (!guard(e)) return; const wc = activeWebContents(); if (!wc) return;
+function pageNav(action) {
+  if (mode === 'muse') {
+    const indexes = activeSlot === ALL_SLOT
+      ? [allPage * 3, allPage * 3 + 1, allPage * 3 + 2]
+      : [activeSlot];
+    for (const i of indexes) {
+      const wc = slotViews[i] && slotViews[i].webContents;
+      if (!wc || wc.isDestroyed()) continue;
+      if (action === 'back' && wc.canGoBack()) wc.goBack();
+      if (action === 'forward' && wc.canGoForward()) wc.goForward();
+      if (action === 'reload') {
+        const url = wc.getURL();
+        if (!url || url === 'about:blank') wc.loadURL(MUSE_URL); else wc.reload();
+      }
+      if (action === 'reload-hard') wc.reloadIgnoringCache();
+      if (action === 'home') wc.loadURL(MUSE_URL);
+      if (action === 'stop') wc.stop();
+    }
+    return;
+  }
+  const wc = activeWebContents(); if (!wc) return;
   if (action === 'back' && wc.canGoBack()) wc.goBack();
   if (action === 'forward' && wc.canGoForward()) wc.goForward();
   if (action === 'reload') wc.reload();
-  if (action === 'home') openSurfTab('https://www.google.com', true);
-});
+  if (action === 'reload-hard') wc.reloadIgnoringCache();
+  if (action === 'stop') wc.stop();
+  if (action === 'home') {
+    if (mode === 'social') wc.loadURL('https://www.fedpromptly.com/social');
+    else openSurfTab('https://www.google.com', true);
+  }
+}
+ipcMain.on('surf-nav', (e, action) => { if (guard(e)) pageNav(action); });
+ipcMain.on('page-nav', (e, action) => { if (guard(e)) pageNav(action); });
 ipcMain.handle('surf-go', (e, raw) => {
   if (!guard(e)) return { error: 'denied' };
   const r = normalizeInput(raw);

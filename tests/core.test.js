@@ -139,3 +139,8 @@ test('Muse Meta login stays in the Muse instance, never Surf Fed', () => {
   assert.equal(classifySlotNavigation('https://www.facebook.com/Git-FED').action, 'surf-tab');
   assert.equal(classifySlotNavigation('https://auth.meta.com.evil.example/hatch/session/bootstrap/').action, 'surf-tab');
 });
+
+test('reload Muse voice command', () => {
+  assert.equal(parseCommand('reload muse').type, 'reload');
+  assert.equal(parseCommand('muse home').type, 'home');
+});

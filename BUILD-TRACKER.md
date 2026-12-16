@@ -63,6 +63,7 @@ issues, they get written here so the next build fixes the right thing.
 ## v1.6.2 Muse login fix (2026-12-16)
 - Git-FED reported Muse login forced to Surf Fed at https://auth.meta.com/hatch/session/bootstrap/ and rendered blank there. Cause: auth.meta.com was missing from known identity hosts, so slot navigation and window-open routing treated Muse sign-in as an ordinary external link and opened it in Surf Fed's separate session.
 - Fix: auth.meta.com, accounts.meta.com, login.meta.com, Accounts Center, Facebook login/OAuth, and Instagram login/OAuth stay in the originating Muse instance. Ordinary Meta/Facebook pages still go to Surf Fed. Regression test covers the exact bootstrap URL.
+- Also added on his report: visible Back, Reload Muse, and Muse home on the Muse side; Ctrl+R/F5 reload the exact instance; All Muses reloads the three showing.
 - Proof: recorded after build.
 
 ## Batches ordered 2026-12-15, all of the list, in batches

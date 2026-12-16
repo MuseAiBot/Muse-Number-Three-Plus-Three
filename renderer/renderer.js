@@ -30,7 +30,7 @@ function render(s) {
     s.slots.forEach((slot, i) => {
       const b = document.createElement('button');
       b.className = 'tab' + (i === s.activeSlot ? ' is-active' : '');
-      b.textContent = slot.label;
+      b.textContent = slot.label; b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
       b.onclick = () => buddy.switchSlot(i);
       bar.appendChild(b);
     });
@@ -65,6 +65,7 @@ function render(s) {
       const close = document.createElement('span');
       close.className = 'close'; close.textContent = 'x'; close.title = 'Close tab';
       close.onclick = (e) => { e.stopPropagation(); buddy.surfClose(i); };
+      b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
       b.append(label, close);
       b.onclick = () => buddy.surfActivate(i);
       bar.appendChild(b);
@@ -76,6 +77,8 @@ function render(s) {
     const active = s.surfTabs[s.activeSurf];
     if (active && document.activeElement !== $('address')) $('address').value = active.url;
   }
+  document.body.className = document.body.className.replace(/tab-anim-\w+/g, '').trim();
+  document.body.classList.add('tab-anim-' + (s.settings.tabAnimation || 'glow'));
   const set = s.settings;
   $('tts-rate').value = set.ttsRate;
   const activeTab = s.surfTabs[s.activeSurf];
@@ -347,6 +350,9 @@ function renderPanel() {
     <label>Microphone<select id="set-mic"><option value="">System default</option></select></label>
     <label>Reading pitch<input type="range" min="0.5" max="2" step="0.1" data-set-range="ttsPitch" value="${s.ttsPitch}"></label>
     <label>Reading volume<input type="range" min="0" max="1" step="0.1" data-set-range="ttsVolume" value="${s.ttsVolume}"></label>
+    <label>Animated tabs<select data-set-sel="tabAnimation">
+      ${[['glow', 'Glow (active tab breathes)'], ['slide', 'Slide (gradient flows)'], ['wave', 'Wave (tabs ripple)'], ['pulse', 'Pulse (active tab fades)'], ['none', 'None']].map(([v, label]) => `<option value="${v}" ${s.tabAnimation === v ? 'selected' : ''}>${label}</option>`).join('')}
+    </select></label>
     <label>History<select data-set-sel="historyRetention">
       <option value="keep" ${s.historyRetention === 'keep' ? 'selected' : ''}>Keep</option>
       <option value="clear-on-close" ${s.historyRetention === 'clear-on-close' ? 'selected' : ''}>Clear on close</option>

@@ -14,7 +14,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '',
+  downloadDir: '', tabAnimation: 'glow',
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
@@ -34,6 +34,7 @@ function sanitize(raw) {
   s.ttsVolume = clamp(s.ttsVolume, 0, 1, 1);
   if (!['tiny.en', 'base.en', 'small.en', 'medium.en'].includes(s.voiceModel)) s.voiceModel = 'small.en';
   if (!['keep', 'clear-on-close'].includes(s.historyRetention)) s.historyRetention = 'keep';
+  if (!['glow', 'slide', 'wave', 'pulse', 'none'].includes(s.tabAnimation)) s.tabAnimation = 'glow';
   s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50) : [];
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500) : [];
   s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000) : [];

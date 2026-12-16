@@ -20,8 +20,11 @@ function classifyWindowOpen(url, disposition) {
   let scheme = '';
   try { scheme = new URL(url).protocol; } catch { return { action: 'block', reason: 'Unreadable link.' }; }
   if (scheme === 'about:') return { action: 'auth-popup' };
-  if (scheme === 'mailto:' || scheme === 'tel:') return { action: 'prompt-external', url };
-  if (scheme !== 'http:' && scheme !== 'https:') return { action: 'block', reason: `Blocked link type: ${scheme}` };
+  if (scheme === 'mailto:') {
+    const to = url.slice('mailto:'.length).split('?')[0];
+    return { action: 'surf-tab', url: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(decodeURIComponent(to)) };
+  }
+  if (scheme !== 'http:' && scheme !== 'https:') return { action: 'block', reason: `Kept inside the app. That link tried to open another program (${scheme}), so it was stopped.` };
   if (isAuthUrl(url) && (disposition === 'new-window' || disposition === undefined)) return { action: 'auth-popup' };
   if (isMuseUrl(url)) return { action: 'surf-tab', url };
   return { action: 'surf-tab', url };
@@ -30,7 +33,10 @@ function classifyWindowOpen(url, disposition) {
 function classifySlotNavigation(url) {
   let scheme = '';
   try { scheme = new URL(url).protocol; } catch { return { action: 'block' }; }
-  if (scheme === 'mailto:' || scheme === 'tel:') return { action: 'prompt-external', url };
+  if (scheme === 'mailto:') {
+    const to = url.slice('mailto:'.length).split('?')[0];
+    return { action: 'surf-tab', url: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(decodeURIComponent(to)) };
+  }
   if (scheme !== 'http:' && scheme !== 'https:' && scheme !== 'about:') return { action: 'block' };
   if (isMuseUrl(url) || isAuthUrl(url)) return { action: 'allow' };
   return { action: 'surf-tab', url };

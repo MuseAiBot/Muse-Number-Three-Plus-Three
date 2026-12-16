@@ -7,6 +7,9 @@
 - Downloads: list survives restart, cancel while downloading, remove from list, clear finished, duplicate filenames never overwrite, size and SHA-256 shown.
 - Settings toggles wired for real: auto send off inserts only, hold to talk, auto-read new replies, dark reader applies and removes right away, microphone picker, reading pitch and volume.
 - Reader is a toggle: click Reader again, press Esc, or use the Undo bar inside the reader page to go back to the original page. Button shows Undo reader while reader is on.
+- Slimmer top bar: the 3+3 address bar row takes less room.
+- Animated tabs, interchangeable in Settings: Glow, Slide, Wave, Pulse, or None. Lightweight transform and shadow only.
+- Strict in-app redirection, no exceptions: every link and redirect stays in Surf Fed. Email links open Gmail compose in a Surf Fed tab, links that try to launch another program are stopped inside the app, and nothing hands off to a default browser. Sign-in popups stay inside the app in the same session so logins complete.
 - Slide bars down button: bottom voice and tab bars slide away for a fuller browser, click Slide bars up to bring them back.
 - Zoom shows its percent and resets with one click. Update check really checks the release page now.
 

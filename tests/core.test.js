@@ -40,7 +40,10 @@ test('links open inside the app, auth popups keep session', () => {
   assert.equal(classifyWindowOpen('https://github.com/Git-FED', 'foreground-tab').action, 'surf-tab');
   assert.equal(classifyWindowOpen('https://accounts.google.com/o/oauth2/auth', 'new-window').action, 'auth-popup');
   assert.equal(classifyWindowOpen('javascript:alert(1)').action, 'block');
-  assert.equal(classifyWindowOpen('mailto:a@b.com').action, 'prompt-external');
+  assert.equal(classifyWindowOpen('mailto:a@b.com').action, 'surf-tab');
+  assert.match(classifyWindowOpen('mailto:a@b.com').url, /mail\.google\.com/);
+  assert.equal(classifyWindowOpen('zoommtg://zoom.us/join').action, 'block');
+  assert.equal(classifyWindowOpen('tel:+15551234567').action, 'block');
   assert.equal(classifySlotNavigation('https://muse.ai/chat').action, 'allow');
   assert.equal(classifySlotNavigation('https://example.com').action, 'surf-tab');
   assert.equal(classifySlotNavigation('file:///etc/passwd').action, 'block');

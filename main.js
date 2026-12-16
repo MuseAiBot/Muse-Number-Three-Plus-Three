@@ -34,7 +34,7 @@ const SLOTS = [
 ];
 const ALL_SLOT = SLOTS.length; // last tab: all Muses, three at a time
 const SURF_PARTITION = 'persist:surffed';
-const TOP_H = 54;
+const TOP_H = 44;
 let BOTTOM_H = 96;
 
 // Preserve Desktop Buddy logins: if the old userData folder exists, keep
@@ -132,12 +132,6 @@ function statePayload() {
 function pushState() { send('state', statePayload()); persistSoon(); }
 
 // ---- Link routing: the Surf Fed rule -------------------------------------
-function promptExternal(url) {
-  dialog.showMessageBox(win, {
-    type: 'question', buttons: ['Open in other program', 'Cancel'], defaultId: 1,
-    message: 'This link opens another program.', detail: url.slice(0, 200),
-  }).then(({ response }) => { if (response === 0) shell.openExternal(url); });
-}
 function attachRouting(webContents, role) {
   webContents.setWindowOpenHandler((details) => {
     const decision = classifyWindowOpen(details.url, details.disposition);
@@ -154,21 +148,22 @@ function attachRouting(webContents, role) {
       };
     }
     if (decision.action === 'surf-tab') openSurfTab(decision.url, true);
-    else if (decision.action === 'prompt-external') promptExternal(decision.url);
     else send('notice', decision.reason || 'Link blocked.');
     return { action: 'deny' };
   });
   webContents.on('did-create-window', (child) => attachRouting(child.webContents, role));
-  if (role === 'muse-slot') {
-    webContents.on('will-navigate', (event, url) => {
-      const d = classifySlotNavigation(url);
-      if (d.action === 'allow') return;
-      event.preventDefault();
-      if (d.action === 'surf-tab') openSurfTab(d.url, true);
-      else if (d.action === 'prompt-external') promptExternal(d.url);
-      else send('notice', 'Link blocked.');
-    });
-  }
+  webContents.on('will-navigate', (event, url) => {
+    // Strict in-app redirection, no exceptions: nothing ever hands off
+    // to a default browser or another program.
+    let scheme = ''; try { scheme = new URL(url).protocol; } catch {}
+    if (scheme === 'about:' || scheme === 'data:') return;
+    if (role === 'surf-tab' && (scheme === 'http:' || scheme === 'https:')) return;
+    const d = classifySlotNavigation(url);
+    if (role === 'muse-slot' && d.action === 'allow') return;
+    event.preventDefault();
+    if (d.action === 'surf-tab') openSurfTab(d.url, true);
+    else send('notice', 'Kept inside the app. That link tried to open another program, so it was stopped.');
+  });
   webContents.on('context-menu', (_e, params) => {
     const items = [];
     if (params.linkURL) {

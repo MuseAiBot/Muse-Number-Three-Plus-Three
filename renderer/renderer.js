@@ -458,6 +458,21 @@ function renderRelay() {
     if (m) notice(await buddy.insertText(m.body) ? 'Relay message inserted.' : 'Click into a Muse message box first.');
   });
 }
+let vaultTimer = null;
+async function renderVault() {
+  const el = $('vault-list'); if (!el) return;
+  const entries = await buddy.vaultList();
+  el.innerHTML = entries.length ? entries.map((entry) =>
+    `<div class="row"><span><strong>${esc(entry.label)}</strong></span><strong style="font-size:18px;letter-spacing:2px">${esc(entry.code)}</strong><span>${entry.secondsLeft}s</span>
+     <button data-vault-copy="${esc(entry.code)}">Copy</button><button data-vault-delete="${esc(entry.id)}">Delete</button></div>`).join('')
+    : '<div class="row"><span>No authenticator accounts yet.</span></div>';
+  el.querySelectorAll('[data-vault-copy]').forEach((b) => b.onclick = async () => {
+    await navigator.clipboard.writeText(b.dataset.vaultCopy); notice('Code copied.'); });
+  el.querySelectorAll('[data-vault-delete]').forEach((b) => b.onclick = async () => {
+    await buddy.vaultDelete(b.dataset.vaultDelete); renderVault(); });
+  clearTimeout(vaultTimer);
+  vaultTimer = setTimeout(() => { if (!$('rightbar').hidden) renderVault(); }, 5000);
+}
 function renderRightBar() {
   const el = $('rightbar');
   const s = state.settings;
@@ -500,7 +515,17 @@ function renderRightBar() {
     <div id="relay-list"></div>
     <div class="row"><input id="relay-from" type="text" placeholder="From, e.g. muse2" style="flex:1"></div>
     <textarea id="relay-body" placeholder="Paste a relay message here to keep it in the app" style="width:100%;height:60px"></textarea>
-    <div class="row"><button id="relay-add">Add to inbox</button><button id="relay-clear-read">Clear read</button></div>`;
+    <div class="row"><button id="relay-add">Add to inbox</button><button id="relay-clear-read">Clear read</button></div>
+    <h2 style="margin-top:16px">Agent and job control</h2>
+    <div class="row"><span>Mode: ${esc(state.mode)} | Active: ${esc(state.slots[state.activeSlot] ? state.slots[state.activeSlot].label : 'All Muses')} | Surf tabs: ${state.surfTabs.length} | Downloads running: ${state.downloads.filter((d) => d.state === 'downloading').length} | Blocked trackers: ${state.adStats.blocked}</span></div>
+    <div class="row"><button id="emergency-stop" style="background:#7f1d1d;color:#fff;font-weight:800">EMERGENCY STOP</button></div>
+    <div class="row"><span>Stops dictation, reading aloud, and running downloads in this app right now.</span></div>
+    <h2 style="margin-top:16px">Authenticator vault</h2>
+    <div id="vault-list"><div class="row"><span>Loading codes...</span></div></div>
+    <div class="row"><input id="vault-label" type="text" placeholder="Label, e.g. GitHub" style="flex:1"></div>
+    <div class="row"><input id="vault-secret" type="password" placeholder="Authenticator secret key" style="flex:1">
+      <button id="vault-add">Add</button></div>
+    <div class="row"><span>Secrets are encrypted by Windows and never shown again. Only the 6 digit codes appear here.</span></div>`;
   const notes = $('notes');
   const saveNotes = (patch) => {
     const noteTabs = state.settings.noteTabs.map((n, i) => i === active
@@ -564,7 +589,14 @@ function renderRightBar() {
     notice(r.truncated ? 'Imported, trimmed to the 50,000 character tab limit.' : 'Imported into a new note tab.');
   };
   el.querySelectorAll('[data-ext]').forEach((input) => input.onchange = () => buddy.saveSettings({ [input.dataset.ext]: input.checked }));
-  renderPoster(); renderRelay();
+  renderPoster(); renderRelay(); renderVault();
+  $('emergency-stop').onclick = () => buddy.emergencyStop();
+  $('vault-add').onclick = async () => {
+    const r = await buddy.vaultAdd($('vault-label').value, $('vault-secret').value);
+    $('vault-secret').value = '';
+    notice(r.error || 'Authenticator added.');
+    renderVault();
+  };
   $('poster-add').onclick = () => {
     const title = $('poster-title').value.trim(), body = $('poster-body').value.trim();
     if (!title && !body) return notice('Poster queue needs a title or text.');

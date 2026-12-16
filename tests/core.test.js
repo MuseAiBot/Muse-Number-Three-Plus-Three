@@ -6,6 +6,7 @@ const { normalizeInput } = require('../src/lib/url');
 const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload, uniqueDownloadName } = require('../src/lib/policy');
 const { sanitize } = require('../src/lib/settings');
 const { extractPdfText } = require('../src/lib/pdftext');
+const { totp } = require('../src/lib/totp');
 const zlib = require('node:zlib');
 
 test('commands must be the whole utterance', () => {
@@ -106,4 +107,9 @@ test('pdf import extracts the text layer', () => {
   const text = extractPdfText(pdf);
   assert.match(text, /Hello notepad/);
   assert.match(text, /Second line/);
+});
+
+test('authenticator totp matches RFC 4226 vector', () => {
+  // Secret is base32 for ASCII 12345678901234567890, counter 1 at 59s.
+  assert.equal(totp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59000, 8), '94287082');
 });

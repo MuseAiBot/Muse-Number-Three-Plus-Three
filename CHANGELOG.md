@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.0
+- Batch 4: agent and job control board (mode, active Muse, tabs, downloads, blocked trackers) with EMERGENCY STOP for dictation, reading, and downloads. Authenticator vault: TOTP codes in the extensions bar, secrets encrypted by the OS and never shown again.
+
 ## 1.5.0
 - Batch 3: Poster approval panel in the extensions bar (queue, approve, reject, delete; approving marks status, posting still runs through the Poster pipeline) and private relay inbox (keep relay messages in the app, mark read, insert into Muse).
 

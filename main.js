@@ -6,7 +6,7 @@
 // Surf Fed mode: real browser tabs inside the app. Every ordinary link
 // opens here. Nothing ordinary escapes to the system browser.
 // Voice: local offline dictation sidecar + text to speech in the chrome.
-const { app, BrowserWindow, ipcMain, shell, session, Menu, Tray, nativeImage, globalShortcut, Notification, clipboard, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, session, Menu, Tray, nativeImage, globalShortcut, Notification, clipboard, dialog, safeStorage } = require('electron');
 const ELECTRON_MAJOR = parseInt(process.versions.electron, 10);
 const ViewClass = ELECTRON_MAJOR >= 30
   ? require('electron').WebContentsView
@@ -20,6 +20,7 @@ const { classifyWindowOpen, classifySlotNavigation, isDangerousDownload, uniqueD
 const { normalizeInput } = require('./src/lib/url');
 const { parseCommand, applyDictionary } = require('./src/lib/commands');
 const { extractPdfText } = require('./src/lib/pdftext');
+const { totp } = require('./src/lib/totp');
 
 const MUSE_URL = 'https://muse.ai';
 // Muse Number 3 stays first, the daily driver. The original Desktop Buddy
@@ -691,6 +692,49 @@ ipcMain.handle('notes-export', async (e, { format, title, body }) => {
   } catch (err) {
     return { error: 'Could not save: ' + err.message };
   }
+});
+// Authenticator vault: secrets encrypted with the OS keychain
+// (safeStorage / Windows DPAPI), never in settings.json, never sent
+// back to the renderer. Only codes cross IPC.
+function vaultFile() { return userFile('authenticator.json'); }
+function readVault() {
+  try { return JSON.parse(fs.readFileSync(vaultFile(), 'utf8')); } catch { return []; }
+}
+function writeVault(entries) { fs.writeFileSync(vaultFile(), JSON.stringify(entries), { mode: 0o600 }); }
+ipcMain.handle('vault-list', (e) => {
+  if (!guard(e)) return [];
+  return readVault().map((entry) => {
+    let code = '------';
+    try { code = totp(safeStorage.decryptString(Buffer.from(entry.secret, 'base64'))); } catch {}
+    return { id: entry.id, label: entry.label, code, secondsLeft: 30 - (Math.floor(Date.now() / 1000) % 30) };
+  });
+});
+ipcMain.handle('vault-add', (e, { label, secret }) => {
+  if (!guard(e)) return { error: 'denied' };
+  if (!safeStorage.isEncryptionAvailable()) return { error: 'OS encryption is not available, refusing to store the secret unencrypted.' };
+  try { totp(secret); } catch { return { error: 'That secret is not a valid authenticator key.' }; }
+  const entries = readVault();
+  entries.push({
+    id: 'vault-' + Date.now(),
+    label: String(label || 'Account').slice(0, 80),
+    secret: safeStorage.encryptString(String(secret).replace(/\s/g, '')).toString('base64'),
+  });
+  writeVault(entries);
+  return { ok: true };
+});
+ipcMain.handle('vault-delete', (e, id) => {
+  if (!guard(e)) return { error: 'denied' };
+  writeVault(readVault().filter((entry) => entry.id !== id));
+  return { ok: true };
+});
+ipcMain.on('emergency-stop', (e) => {
+  if (!guard(e)) return;
+  for (const d of downloads) {
+    if (d.state === 'downloading' && d.item) { try { d.item.cancel(); } catch {} }
+  }
+  send('emergency-stop');
+  send('notice', 'Emergency stop: dictation, reading, and downloads stopped.');
+  pushState();
 });
 ipcMain.handle('health-check', async (e) => {
   if (!guard(e)) return [];

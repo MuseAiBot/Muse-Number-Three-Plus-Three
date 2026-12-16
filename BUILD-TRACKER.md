@@ -40,6 +40,14 @@ issues, they get written here so the next build fixes the right thing.
 - Portable 162,425,124 bytes SHA-256 c61b9cfe4ac15e16697aa31a7cdc919479e2df2bd39b94cf3cc64b98087aaaa8
 - Issues: none reported yet.
 
+## v1.5.0 Batch 3 (2026-12-15)
+- Added: Poster approval panel, private relay inbox.
+- Proof: run 49697258337 success including dictation gate.
+- Setup 162,672,401 bytes beaed92caeda29808cd8b67fd1275dc84c86d281255e7885b418dd90eeac86fe
+- Portable 162,426,168 bytes 3841afae85c5b755aa2b01442fd34fa1ddb0714f62a002af212646112a3c807e
+- Note: publish upload was interrupted by a runtime restart, recovered by re-running publish against the existing release, assets read back verified.
+- Issues: none reported yet.
+
 ## Batches ordered 2026-12-15, all of the list, in batches
 - Batch 1 v1.3.0: split view, screenshot to notepad, command palette.
 - Batch 2: MuseAi Social mode, access health board.

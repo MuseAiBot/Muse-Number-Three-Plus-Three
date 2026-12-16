@@ -113,3 +113,16 @@ test('authenticator totp matches RFC 4226 vector', () => {
   // Secret is base32 for ASCII 12345678901234567890, counter 1 at 59s.
   assert.equal(totp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 59000, 8), '94287082');
 });
+
+test('v1.6.1 audit regressions', () => {
+  assert.doesNotThrow(() => classifyWindowOpen('mailto:%'));
+  assert.equal(classifyWindowOpen('https://evil.example/oauth/authorize', 'new-window').action, 'surf-tab');
+  assert.equal(classifySlotNavigation('https://evil.example/oauth/authorize').action, 'surf-tab');
+  assert.equal(classifyWindowOpen('https://accounts.google.com/o/oauth2/auth', 'new-window').action, 'auth-popup');
+  assert.throws(() => totp(''));
+  assert.throws(() => totp('GEZDGNBV'));
+  assert.equal(sanitize({ activeSurfTab: -3, surfTabs: [{ url: 'https://ok.example', title: { x: 1 } }] }).activeSurfTab, 0);
+  assert.equal(uniqueDownloadName('CON', () => false), '_CON');
+  assert.equal(isDangerousDownload('setup.exe '), true);
+  assert.equal(isDangerousDownload('setup.hta'), true);
+});

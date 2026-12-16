@@ -55,6 +55,11 @@ issues, they get written here so the next build fixes the right thing.
 - Portable 162,427,755 bytes 688aca1ffdd8424e67bdb35ef27c3b1334bf496c86de1960ec5f4ec3a41150a1
 - Issues: none reported yet. All four batches shipped.
 
+## v1.6.1 revision (2026-12-15 night)
+- Git-FED ordered a revision before installing. Five-worker audit plus main launch check found real bugs in v1.4.0-v1.6.0: socialView undeclared (layout threw every launch, tray/hotkey/resize registration aborted), emergency stop stopped nothing, split view needed a resize, side bars covered bottom bar ends, right bar re-render ate typing, notices invisible with bars down, panel double-reserve, hold-to-talk race, auth popup granted to any host with auth path, malformed mailto crash, empty vault secret accepted.
+- All fixed in v1.6.1. Do not install v1.6.0, install v1.6.1.
+- Proof: recorded below after build.
+
 ## Batches ordered 2026-12-15, all of the list, in batches
 - Batch 1 v1.3.0: split view, screenshot to notepad, command palette. SHIPPED.
 - Batch 2 v1.4.0: MuseAi Social mode, access health board. SHIPPED.

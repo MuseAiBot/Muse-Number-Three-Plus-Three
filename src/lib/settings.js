@@ -35,9 +35,18 @@ function sanitize(raw) {
   if (!['tiny.en', 'base.en', 'small.en', 'medium.en'].includes(s.voiceModel)) s.voiceModel = 'small.en';
   if (!['keep', 'clear-on-close'].includes(s.historyRetention)) s.historyRetention = 'keep';
   if (!['glow', 'slide', 'wave', 'pulse', 'none'].includes(s.tabAnimation)) s.tabAnimation = 'glow';
-  s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50) : [];
-  s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500) : [];
-  s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000) : [];
+  const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.url).slice(0, 200) });
+  s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry) : [];
+  s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500).map(cleanEntry) : [];
+  s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000).map(cleanEntry) : [];
+  s.activeSurfTab = clamp(Math.trunc(s.activeSurfTab), 0, Math.max(0, s.surfTabs.length - 1), 0);
+  s.micDeviceId = typeof s.micDeviceId === 'string' ? s.micDeviceId : '';
+  s.ttsVoice = typeof s.ttsVoice === 'string' ? s.ttsVoice : '';
+  s.downloadDir = typeof s.downloadDir === 'string' ? s.downloadDir : '';
+  s.window = s.window && typeof s.window === 'object' && Number.isFinite(s.window.width) && Number.isFinite(s.window.height)
+    ? { width: clamp(s.window.width, 900, 10000, 1400), height: clamp(s.window.height, 600, 10000, 900),
+        x: Number.isFinite(s.window.x) ? s.window.x : undefined, y: Number.isFinite(s.window.y) ? s.window.y : undefined }
+    : null;
   s.downloads = Array.isArray(s.downloads) ? s.downloads.filter((d) => d && d.id && d.name && d.path).slice(0, 50).map((d) => ({
     id: String(d.id), name: String(d.name).slice(0, 200), path: String(d.path),
     state: ['downloading', 'quarantined', 'cancelled', 'interrupted'].includes(d.state) ? d.state : 'interrupted',
@@ -66,7 +75,8 @@ function sanitize(raw) {
     id: String(m.id || 'msg-' + i), from: String(m.from || 'unknown').slice(0, 80),
     body: String(m.body || '').slice(0, 5000), at: String(m.at || '').slice(0, 40), read: !!m.read,
   })) : [];
-  s.sitePermissions = s.sitePermissions && typeof s.sitePermissions === 'object' ? s.sitePermissions : {};
+  s.sitePermissions = s.sitePermissions && typeof s.sitePermissions === 'object' && !Array.isArray(s.sitePermissions)
+    ? Object.fromEntries(Object.entries(s.sitePermissions).filter(([_k, v]) => v === true || v === false).slice(0, 200)) : {};
   for (const k of ['autoSend', 'holdToTalk', 'autoRead', 'adBlock', 'darkReader', 'cookieDismiss', 'startOnLogin', 'minimizeToTray', 'notifications']) s[k] = !!s[k];
   return s;
 }

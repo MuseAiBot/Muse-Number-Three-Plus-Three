@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-let state = null, recorder = null, chunks = [], stream = null, levelTimer = null;
+let state = null, recorder = null, chunks = [], stream = null, levelTimer = null, dictationStarting = false, stopWhenStarted = false, audioCtx = null;
 let pendingAction = null, countdownTimer = null;
 
 let noticeTimer = null;
@@ -11,7 +11,12 @@ function notice(msg) {
   noticeTimer = setTimeout(() => { n.hidden = true; reportChromeHeight(); }, 4500);
 }
 function reportChromeHeight() {
-  buddy.chromeHeight(document.body.classList.contains('bars-hidden') ? 0 : $('bottombar').offsetHeight);
+  const hidden = document.body.classList.contains('bars-hidden');
+  const h = hidden
+    ? ['notice', 'permission', 'palette'].reduce((sum, id) => sum + ($(id).hidden ? 0 : $(id).offsetHeight + 8), 0)
+    : $('bottombar').offsetHeight;
+  document.documentElement.style.setProperty('--bottom-h', h + 'px');
+  buddy.chromeHeight(h);
 }
 $('chrome-toggle').onclick = () => {
   const hidden = document.body.classList.toggle('bars-hidden');
@@ -56,6 +61,10 @@ function render(s) {
       next.onclick = () => buddy.allPage(1);
       bar.append(prev, label, next);
     }
+  } else if (s.mode === 'social') {
+    const b = document.createElement('button');
+    b.className = 'tab is-active'; b.textContent = 'MuseAi Social';
+    bar.appendChild(b);
   } else {
     s.surfTabs.forEach((tab, i) => {
       const b = document.createElement('button');
@@ -81,7 +90,7 @@ function render(s) {
   document.body.className = document.body.className.replace(/tab-anim-\w+/g, '').trim();
   document.body.classList.add('tab-anim-' + (s.settings.tabAnimation || 'glow'));
   const set = s.settings;
-  $('tts-rate').value = set.ttsRate;
+  if (document.activeElement !== $('tts-rate')) $('tts-rate').value = set.ttsRate;
   const activeTab = s.surfTabs[s.activeSurf];
   const readerOn = !!(activeTab && activeTab.reader);
   $('reader').textContent = readerOn ? 'Undo reader' : 'Reader';
@@ -89,10 +98,16 @@ function render(s) {
   $('split').classList.toggle('is-on', !!s.settings.splitView);
   $('split').textContent = s.settings.splitView ? 'Unsplit' : 'Split';
   if (openPanelName === 'downloads' || openPanelName === 'library') renderPanel();
+  if (openPanelName === 'settings' && !$('panel').contains(document.activeElement)) renderPanel();
   syncSidebars();
   reportChromeHeight();
 }
 buddy.onState(render);
+buddy.onEmergencyStop(() => {
+  stopDictation();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  cancelPending();
+});
 // Scroll by three: wheel over the tab bar while All Muses is open pages
 // 3-2-1 to 4-5-6 and back. One page per scroll gesture.
 let allWheelAt = 0;
@@ -106,7 +121,11 @@ $('tabbar').addEventListener('wheel', (e) => {
 }, { passive: false });
 buddy.onNotice(notice);
 buddy.getState().then((s) => { if (s) render(s); });
-window.addEventListener('resize', reportChromeHeight);
+window.addEventListener('resize', () => {
+  reportChromeHeight();
+  if (openPanelName) buddy.panelOpen($('panel').offsetWidth);
+  sidebarWidths();
+});
 
 $('mode-muse').onclick = () => buddy.setMode('muse');
 $('mode-surf').onclick = () => buddy.setMode('surf');
@@ -121,6 +140,7 @@ $('split').onclick = () => buddy.saveSettings({ splitView: !(state && state.sett
 $('shot').onclick = async () => {
   const r = await buddy.screenshot();
   if (r.error) return notice(r.error);
+  if (!state) return notice('Still loading, try again in a second.');
   if (state.settings.noteTabs.length >= 20) return notice('Screenshot saved to ' + r.path + ' but notepad is full at 20 tabs.');
   const noteTabs = [...state.settings.noteTabs, { id: 'note-' + Date.now(), title: r.title, body: r.body }];
   buddy.saveSettings({ noteTabs, activeNoteTab: noteTabs.length - 1, rightBar: true });
@@ -138,6 +158,8 @@ $('address').addEventListener('keydown', async (e) => {
 });
 $('find').addEventListener('input', (e) => e.target.value ? buddy.find(e.target.value) : buddy.findStop());
 document.addEventListener('keydown', (e) => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName || '');
+  if (typing) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') { e.preventDefault(); buddy.surfNew(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') { e.preventDefault(); buddy.setMode('surf'); $('address').focus(); $('address').select(); }
   // Ctrl+1 through Ctrl+6 switch to that Muse number directly.
@@ -196,12 +218,21 @@ buddy.onReadText(speak);
 // ---- Dictation ---------------------------------------------------------------
 async function startDictation() {
   if (recorder && recorder.state === 'recording') return stopDictation();
+  if (dictationStarting) { stopWhenStarted = true; return; }
+  dictationStarting = true; stopWhenStarted = false;
   if ('speechSynthesis' in window) speechSynthesis.cancel(); // never transcribe itself
   try {
     const deviceId = state && state.settings.micDeviceId;
     stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
   } catch (e) {
+    dictationStarting = false;
     notice('Microphone blocked. Check Windows Settings, Privacy, Microphone, and allow this app. Everything else still works.');
+    return;
+  }
+  dictationStarting = false;
+  if (stopWhenStarted) {
+    stopWhenStarted = false;
+    stream.getTracks().forEach((track) => track.stop());
     return;
   }
   chunks = [];
@@ -211,7 +242,7 @@ async function startDictation() {
   recorder.start();
   $('mic').classList.add('recording'); $('mic').textContent = 'Stop';
   $('voice-state').textContent = 'Listening. Mic is live.';
-  const ctx = new AudioContext();
+  const ctx = new AudioContext(); audioCtx = ctx;
   const analyser = ctx.createAnalyser();
   ctx.createMediaStreamSource(stream).connect(analyser);
   const data = new Uint8Array(analyser.frequencyBinCount);
@@ -222,9 +253,13 @@ async function startDictation() {
   }, 80);
   setTimeout(() => { if (recorder && recorder.state === 'recording') { notice('Dictation cap reached, stopping.'); stopDictation(); } }, 5 * 60 * 1000);
 }
-function stopDictation() { if (recorder && recorder.state === 'recording') recorder.stop(); }
+function stopDictation() {
+  if (dictationStarting) { stopWhenStarted = true; return; }
+  if (recorder && recorder.state === 'recording') recorder.stop();
+}
 async function finishDictation() {
-  clearInterval(levelTimer); $('level-fill').style.width = '0';
+  clearInterval(levelTimer);
+  if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; } $('level-fill').style.width = '0';
   if (stream) stream.getTracks().forEach((t) => t.stop());
   $('mic').classList.remove('recording'); $('mic').classList.add('processing');
   $('mic').textContent = 'Working'; $('voice-state').textContent = 'Transcribing on this computer.';
@@ -261,10 +296,10 @@ function runCommand(cmd) {
     case 'stop-reading': $('tts-stop').click(); break;
     case 'stop-listening': stopDictation(); break;
     case 'scroll': buddy.scroll(cmd.direction); break;
-    case 'back': state.mode === 'surf' ? buddy.surfNav('back') : notice('Back is a Surf Fed command.'); break;
-    case 'forward': state.mode === 'surf' ? buddy.surfNav('forward') : notice('Forward is a Surf Fed command.'); break;
+    case 'back': state && state.mode === 'surf' ? buddy.surfNav('back') : notice('Back is a Surf Fed command.'); break;
+    case 'forward': state && state.mode === 'surf' ? buddy.surfNav('forward') : notice('Forward is a Surf Fed command.'); break;
     case 'new-tab': buddy.surfNew(); break;
-    case 'close-tab': if (state.mode === 'surf') confirmAction('Closing tab', () => buddy.surfClose(state.activeSurf)); break;
+    case 'close-tab': if (state && state.mode === 'surf') confirmAction('Closing tab', () => buddy.surfClose(state.activeSurf)); break;
     case 'bookmark': buddy.bookmarkCurrent(); break;
   }
 }
@@ -275,13 +310,13 @@ function confirmAction(label, fn) {
   if (!ms) return fn();
   pendingAction = fn;
   $('cancel-action').hidden = false; $('countdown').hidden = false;
-  let left = Math.ceil(ms / 1000);
-  $('countdown').textContent = `${label} in ${left}...`;
+  const startedAt = Date.now();
+  $('countdown').textContent = `${label} in ${Math.ceil(ms / 1000)}...`;
   countdownTimer = setInterval(() => {
-    left -= 1;
-    if (left <= 0) { const f = pendingAction; cancelPending(); if (f) f(); }
-    else $('countdown').textContent = `${label} in ${left}...`;
-  }, 1000);
+    const remaining = ms - (Date.now() - startedAt);
+    if (remaining <= 0) { const f = pendingAction; cancelPending(); if (f) f(); }
+    else $('countdown').textContent = `${label} in ${Math.ceil(remaining / 1000)}...`;
+  }, 200);
   reportChromeHeight();
 }
 function cancelPending() {
@@ -290,8 +325,8 @@ function cancelPending() {
 }
 $('cancel-action').onclick = () => { cancelPending(); notice('Cancelled. Nothing sent.'); };
 async function insertTranscript() {
-  const text = $('transcript').value.trim();
-  if (!text) return false;
+  const text = $('transcript').value.replace(/^\s+/, '');
+  if (!text.trim()) return false;
   const ok = await buddy.insertText(text);
   if (ok) $('transcript').value = '';
   return ok;
@@ -315,8 +350,9 @@ $('transcript').addEventListener('keydown', async (e) => {
 let autoReadBaseline = null, autoReadLast = '';
 setInterval(async () => {
   if (!state || !state.settings.autoRead || state.mode !== 'muse') { autoReadBaseline = null; return; }
+  if (!('speechSynthesis' in window)) return;
   if ((recorder && recorder.state === 'recording') || speechSynthesis.speaking) return;
-  const text = await buddy.readTarget();
+  const text = await buddy.readTarget().catch(() => '');
   if (!text || text.length < 40) return;
   if (autoReadBaseline === null) { autoReadBaseline = text; autoReadLast = text; return; }
   if (text !== autoReadLast) { autoReadLast = text; speak(text); }
@@ -330,15 +366,15 @@ const PALETTE_COMMANDS = [
   ['Switch to Muse Number 4', () => buddy.switchSlot(3)],
   ['Switch to Muse Number 5', () => buddy.switchSlot(4)],
   ['Switch to Muse Number 6', () => buddy.switchSlot(5)],
-  ['Show All Muses', () => buddy.switchSlot(state.allSlot)],
+  ['Show All Muses', () => state && buddy.switchSlot(state.allSlot)],
   ['Next three Muses', () => buddy.allPage(1)],
   ['Previous three Muses', () => buddy.allPage(-1)],
   ['Surf Fed mode', () => buddy.setMode('surf')],
   ['Muse mode', () => buddy.setMode('muse')],
   ['MuseAi Social mode', () => buddy.setMode('social')],
-  ['Access health check', () => runHealthCheck()],
-  ['Reader on or off', () => buddy.reader()],
-  ['Split view on or off', () => $('split').click()],
+  ['Access health check', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); runHealthCheck(); }],
+  ['Reader on or off', () => { buddy.setMode('surf'); buddy.reader(); }],
+  ['Split view on or off', () => { buddy.setMode('surf'); $('split').click(); }],
   ['Screenshot to notepad', () => $('shot').click()],
   ['Open notepad extensions bar', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); }],
   ['Left bar on or off', () => $('left-toggle').click()],
@@ -346,7 +382,7 @@ const PALETTE_COMMANDS = [
   ['Settings', () => togglePanel('settings')],
   ['Downloads', () => togglePanel('downloads')],
   ['Bookmarks', () => togglePanel('library')],
-  ['Bookmark this page', () => buddy.bookmarkCurrent()],
+  ['Bookmark this page', () => { buddy.setMode('surf'); buddy.bookmarkCurrent(); }],
   ['New Surf Fed tab', () => buddy.surfNew()],
   ['Dictate', () => startDictation()],
   ['Read that aloud', () => $('read').click()],
@@ -366,6 +402,7 @@ function renderPalette(filter) {
   return matches;
 }
 function openPalette() {
+  if (document.body.classList.contains('bars-hidden')) $('chrome-toggle').click();
   $('palette').hidden = false;
   $('palette-input').value = '';
   renderPalette('');
@@ -405,8 +442,18 @@ function syncSidebars() {
     $('rightbar').hidden = !state.settings.rightBar;
     sidebarWidths();
   }
-  if (!$('leftbar').hidden) renderLeftBar();
-  if (!$('rightbar').hidden && document.activeElement !== $('notes')) renderRightBar();
+  if (!$('leftbar').hidden) {
+    const scroll = $('leftbar').scrollTop;
+    renderLeftBar();
+    $('leftbar').scrollTop = scroll;
+  }
+  const typingInRight = $('rightbar').contains(document.activeElement)
+    && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName || '');
+  if (!$('rightbar').hidden && !typingInRight) {
+    const scroll = $('rightbar').scrollTop;
+    renderRightBar();
+    $('rightbar').scrollTop = scroll;
+  }
 }
 function renderLeftBar() {
   const el = $('leftbar');
@@ -537,7 +584,15 @@ function renderRightBar() {
   notes.oninput = () => {
     count();
     clearTimeout(notesSaveTimer);
-    notesSaveTimer = setTimeout(() => saveNotes(), 500);
+    const noteId = s.noteTabs[active].id;
+    notesSaveTimer = setTimeout(() => {
+      const live = $('notes');
+      if (!live || !state) return;
+      const idx = state.settings.noteTabs.findIndex((n) => n.id === noteId);
+      if (idx < 0) return;
+      const noteTabs = state.settings.noteTabs.map((n, i) => i === idx ? { ...n, body: live.value } : n);
+      buddy.saveSettings({ noteTabs });
+    }, 500);
   };
   $('note-title').onchange = () => saveNotes();
   el.querySelectorAll('[data-note-tab]').forEach((b) => b.onclick = () => {
@@ -547,7 +602,8 @@ function renderRightBar() {
     buddy.saveSettings({ noteTabs, activeNoteTab: Number(b.dataset.noteTab) });
   });
   $('note-new').onclick = () => {
-    if (state.settings.noteTabs.length >= 20) return notice('Notepad limit reached: 20 tabs. Delete a tab to make room.');
+    if (!state) return notice('Still loading, try again in a second.');
+  if (state.settings.noteTabs.length >= 20) return notice('Notepad limit reached: 20 tabs. Delete a tab to make room.');
     clearTimeout(notesSaveTimer);
     const noteTabs = state.settings.noteTabs.map((n, i) => i === active
       ? { ...n, title: $('note-title').value || n.title, body: notes.value } : n);
@@ -577,7 +633,8 @@ function renderRightBar() {
     notice(r.path ? 'Saved to ' + r.path : r.cancelled ? 'Save cancelled.' : r.error);
   };
   $('notes-import').onclick = async () => {
-    if (state.settings.noteTabs.length >= 20) return notice('Notepad limit reached: 20 tabs. Delete a tab before importing.');
+    if (!state) return notice('Still loading, try again in a second.');
+  if (state.settings.noteTabs.length >= 20) return notice('Notepad limit reached: 20 tabs. Delete a tab before importing.');
     const r = await buddy.notesImport();
     if (r.cancelled) return;
     if (r.error) return notice(r.error);
@@ -638,6 +695,7 @@ $('left-toggle').onclick = () => {
 };
 $('right-toggle').onclick = () => {
   $('rightbar').hidden = !$('rightbar').hidden;
+  if (openPanelName) $('panel').style.right = $('rightbar').hidden ? '0' : $('rightbar').offsetWidth + 'px';
   buddy.saveSettings({ rightBar: !$('rightbar').hidden });
   sidebarWidths(); syncSidebars();
   if (!$('rightbar').hidden) $('notes') && $('notes').focus();
@@ -655,6 +713,7 @@ function togglePanel(name) {
   if (openPanelName === name) return closePanel();
   openPanelName = name;
   renderPanel();
+  $('panel').style.right = $('rightbar').hidden ? '0' : $('rightbar').offsetWidth + 'px';
   $('panel').hidden = false;
   // Reserve the panel width in the page view so the panel is never
   // hidden underneath the native Muse or Surf Fed view.
@@ -749,13 +808,23 @@ $('panel-settings').onclick = () => togglePanel('settings');
 $('panel-downloads').onclick = () => togglePanel('downloads');
 $('panel-library').onclick = () => togglePanel('library');
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPanelName) closePanel(); });
-buddy.onPermissionAsk(({ id, origin, permission }) => {
+const permissionQueue = [];
+let permissionOpen = false;
+buddy.onPermissionAsk((ask) => {
+  permissionQueue.push(ask);
+  showNextPermission();
+});
+function showNextPermission() {
+  if (permissionOpen || !permissionQueue.length) return;
+  permissionOpen = true;
+  if (document.body.classList.contains('bars-hidden')) $('chrome-toggle').click();
+  const { id, origin, permission } = permissionQueue.shift();
   const box = $('permission');
   box.innerHTML = `<div>${esc(origin)} asks for: ${esc(permission)}</div>
     <div style="margin-top:8px;display:flex;gap:8px"><button id="perm-allow">Allow</button>
     <button id="perm-deny">Deny</button><label><input type="checkbox" id="perm-remember"> Remember</label></div>`;
   box.hidden = false; reportChromeHeight();
-  const answer = (allow) => { buddy.permissionAnswer(id, allow, $('perm-remember').checked); box.hidden = true; reportChromeHeight(); };
+  const answer = (allow) => { buddy.permissionAnswer(id, allow, $('perm-remember').checked); box.hidden = true; permissionOpen = false; reportChromeHeight(); showNextPermission(); };
   $('perm-allow').onclick = () => answer(true);
   $('perm-deny').onclick = () => answer(false);
-});
+}

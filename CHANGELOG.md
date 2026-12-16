@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.1
+- Revision pass before first install, five-worker audit plus launch check. Fixed: Social mode crash (socialView never declared, layout threw on every launch since v1.4.0), emergency stop now really stops dictation, reading, and downloads, split view applies immediately, side bars no longer cover Dictate or tabs, extensions bar no longer eats typing or resets scroll, notices and permission prompts visible with bars slid down, panel sits beside the extensions bar instead of covering it, hold-to-talk race, audio context leak, Social tab bar, palette actions open what they need, shortcuts ignore typing, malformed mailto crash, auth popup restricted to known identity hosts, empty authenticator secret rejected, PDF import hex text and inflate cap, Windows reserved download names and wider dangerous-file list, settings sanitize clamps, Social voice command, health check parallel.
+
 ## 1.6.0
 - Batch 4: agent and job control board (mode, active Muse, tabs, downloads, blocked trackers) with EMERGENCY STOP for dictation, reading, and downloads. Authenticator vault: TOTP codes in the extensions bar, secrets encrypted by the OS and never shown again.
 

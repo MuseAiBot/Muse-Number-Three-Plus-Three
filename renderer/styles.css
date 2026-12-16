@@ -34,7 +34,9 @@ button{cursor:pointer}button:hover{border-color:var(--accent)}
 [hidden]{display:none!important}
 #panel .panel-head{display:flex;justify-content:space-between;align-items:center}
 #reader.is-on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b0b10;font-weight:800}
-body.bars-hidden #bottombar{display:none}
+body.bars-hidden #voice-row,body.bars-hidden #tts-row,body.bars-hidden #tabbar{display:none}
+body.bars-hidden #bottombar{background:transparent;border-top:0;pointer-events:none}
+body.bars-hidden #notice,body.bars-hidden #permission,body.bars-hidden #palette{pointer-events:auto;background:#000}
 body.bars-hidden #view-spacer{bottom:0}
 
 /* Animated tabs, interchangeable in Settings. Lightweight: transform,
@@ -51,7 +53,7 @@ body.tab-anim-pulse .tab.is-active{animation:tabPulse 1.8s ease-in-out infinite}
 body.tab-anim-slide .tab.is-active{background:linear-gradient(90deg,#164e63,#4c1d95,#164e63);background-size:200% 100%;animation:tabSlide 3s linear infinite}
 @media (prefers-reduced-motion:reduce){.tab{animation:none!important;transition:none}}
 
-#leftbar,#rightbar{position:absolute;top:44px;bottom:0;width:260px;overflow:auto;background:var(--panel);padding:14px;z-index:15}
+#leftbar,#rightbar{position:absolute;top:44px;bottom:var(--bottom-h,116px);width:260px;overflow:auto;background:var(--panel);padding:14px;z-index:15}
 #leftbar{left:0;border-right:1px solid var(--line)}
 #rightbar{right:0;width:320px;border-left:1px solid var(--line)}
 #leftbar h2,#rightbar h2{margin:0 0 10px;font-size:16px}
@@ -66,3 +68,8 @@ body.bars-hidden #leftbar,body.bars-hidden #rightbar{bottom:0}
 #palette-input{width:100%}
 #palette-list{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
 #split.is-on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b0b10;font-weight:800}
+
+.panel-head{position:sticky;top:-16px;background:var(--panel);padding:10px 0;z-index:2}
+@media (max-width:1500px){#ad-stats{display:none}}
+@media (max-width:1250px){#find{display:none}#address{min-width:80px}}
+@media (max-width:1050px){.brand{display:none}button{padding:4px 6px}}

@@ -18,6 +18,17 @@ function extractFromContent(content) {
   let m;
   const events = [];
   while ((m = tj.exec(content))) events.push({ at: m.index, text: unescapePdfString(m[0].slice(1, m[0].lastIndexOf(')'))) });
+  const hexTj = /<([0-9A-Fa-f\s]+)>\s*Tj/g;
+  while ((m = hexTj.exec(content))) {
+    const hex = m[1].replace(/\s/g, '');
+    let text = '';
+    if (/^feff/i.test(hex)) {
+      for (let i = 4; i + 3 < hex.length; i += 4) text += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+    } else {
+      for (let i = 0; i + 1 < hex.length; i += 2) text += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+    }
+    events.push({ at: m.index, text });
+  }
   while ((m = tjArray.exec(content))) {
     const strings = [...m[1].matchAll(/\((?:\\.|[^()\\])*\)/g)].map((x) => unescapePdfString(x[0].slice(1, -1)));
     events.push({ at: m.index, text: strings.join('') });
@@ -38,7 +49,7 @@ function extractPdfText(buffer) {
   while ((m = streamRe.exec(latin))) {
     const bytes = Buffer.from(m[1], 'latin1');
     let content = null;
-    try { content = zlib.inflateSync(bytes).toString('latin1'); }
+    try { content = zlib.inflateSync(bytes, { maxOutputLength: 20 * 1024 * 1024 }).toString('latin1'); }
     catch { content = m[1]; }
     const text = extractFromContent(content);
     if (text) chunks.push(text);

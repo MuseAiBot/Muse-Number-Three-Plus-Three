@@ -16,6 +16,7 @@ function base32Decode(input) {
 }
 function totp(secret, atMs = Date.now(), digits = 6, period = 30) {
   const key = base32Decode(secret);
+  if (key.length < 10) throw new Error('Authenticator secret is too short');
   const counter = Math.floor(atMs / 1000 / period);
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(counter));

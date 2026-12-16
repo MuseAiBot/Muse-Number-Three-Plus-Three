@@ -50,7 +50,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
-let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1;
+let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null;
 let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
@@ -93,7 +93,7 @@ function layout() {
       // All Muses: three side by side, scroll pages by three.
       const start = allPage * 3;
       if (i >= start && i < start + 3) {
-        const gap = 4, w = Math.floor((b.width - gap * 2) / 3);
+        const gap = 4, w = Math.max(0, Math.floor((b.width - gap * 2) / 3));
         show = true;
         bounds = { x: b.x + (i - start) * (w + gap), y: b.y, width: w, height: b.height };
       }
@@ -106,7 +106,7 @@ function layout() {
     let bounds = show ? b : hidden;
     if (mode === 'surf' && settings && settings.splitView && surfTabs.length > 1) {
       const second = (activeSurf + 1) % surfTabs.length;
-      const gap = 4, w = Math.floor((b.width - gap) / 2);
+      const gap = 4, w = Math.max(0, Math.floor((b.width - gap) / 2));
       if (i === activeSurf) { show = true; bounds = { x: b.x, y: b.y, width: w, height: b.height }; }
       if (i === second) { show = true; bounds = { x: b.x + w + gap, y: b.y, width: w, height: b.height }; }
     }
@@ -265,7 +265,9 @@ function injectSurfExtras(wc) {
 }
 function ensureSocialView() {
   if (socialView) return;
-  socialView = makeView('persist:social');
+  socialView = new ViewClass({
+    webPreferences: { partition: 'persist:social', contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
   addView(socialView);
   attachRouting(socialView.webContents, 'surf-tab');
   socialView.webContents.loadURL('https://www.fedpromptly.com/social');
@@ -314,7 +316,7 @@ function setupSessions() {
     if (hit) { adStats.blocked++; adStats.byHost[host] = (adStats.byHost[host] || 0) + 1; }
     callback({ cancel: hit });
   });
-  for (const partition of [...SLOTS.map((s) => s.partition), SURF_PARTITION]) {
+  for (const partition of [...SLOTS.map((s) => s.partition), SURF_PARTITION, 'persist:social']) {
     session.fromPartition(partition).on('will-download', (_e, item) => handleDownload(item));
   }
 }
@@ -338,7 +340,7 @@ function handleDownload(item) {
     rec.state = state === 'completed' ? 'quarantined' : state;
     persistDownloads();
     if (state === 'completed') {
-      try { rec.sha256 = crypto.createHash('sha256').update(fs.readFileSync(savePath)).digest('hex'); } catch {}
+      try { rec.sha256 = crypto.createHash('sha256').update(fs.readFileSync(savePath)).digest('hex'); persistDownloads(); } catch {}
       notify('Download finished', rec.dangerous ? `${name} is a program file. It is quarantined until you approve it.` : `${name} is in quarantine, ready to open.`);
     }
     pushState();
@@ -450,6 +452,7 @@ function createWindow() {
   // Crash restore: reopen Surf Fed tabs from last session.
   for (const t of settings.surfTabs.slice(0, 20)) openSurfTab(t.url, false);
   activeSurf = Math.min(settings.activeSurfTab || 0, Math.max(0, surfTabs.length - 1));
+  if (mode === 'social') ensureSocialView();
   layout();
   win.on('resize', () => { layout(); persistSoon(); });
   win.on('move', persistSoon);
@@ -533,14 +536,14 @@ ipcMain.handle('surf-go', (e, raw) => {
   if (mode === 'surf' && t) t.view.webContents.loadURL(r.url); else openSurfTab(r.url, true);
   return { url: r.url };
 });
-ipcMain.on('chrome-height', (e, h) => { if (guard(e)) { BOTTOM_H = Math.max(0, Math.min(320, Number(h) || 0)); layout(); } });
+ipcMain.on('chrome-height', (e, h) => { if (guard(e)) { BOTTOM_H = Math.max(0, Math.min(560, Number(h) || 0)); layout(); } });
 ipcMain.handle('save-settings', (e, patch) => {
   if (!guard(e)) return null;
   settings = store.save(patch || {});
   if ('startOnLogin' in (patch || {})) app.setLoginItemSettings({ openAtLogin: !!settings.startOnLogin });
   if ('darkReader' in (patch || {})) surfTabs.forEach((tab) => applyDarkReader(tab.view.webContents));
   if ('cookieDismiss' in (patch || {}) && settings.cookieDismiss) surfTabs.forEach((tab) => injectSurfExtras(tab.view.webContents));
-  pushState(); return settings;
+  layout(); pushState(); return settings;
 });
 ipcMain.on('sidebar-open', (e, left, right) => {
   if (!guard(e)) return;
@@ -698,7 +701,7 @@ ipcMain.handle('notes-export', async (e, { format, title, body }) => {
 // back to the renderer. Only codes cross IPC.
 function vaultFile() { return userFile('authenticator.json'); }
 function readVault() {
-  try { return JSON.parse(fs.readFileSync(vaultFile(), 'utf8')); } catch { return []; }
+  try { const v = JSON.parse(fs.readFileSync(vaultFile(), 'utf8')); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 function writeVault(entries) { fs.writeFileSync(vaultFile(), JSON.stringify(entries), { mode: 0o600 }); }
 ipcMain.handle('vault-list', (e) => {
@@ -729,9 +732,7 @@ ipcMain.handle('vault-delete', (e, id) => {
 });
 ipcMain.on('emergency-stop', (e) => {
   if (!guard(e)) return;
-  for (const d of downloads) {
-    if (d.state === 'downloading' && d.item) { try { d.item.cancel(); } catch {} }
-  }
+  for (const item of downloadItems.values()) { try { item.cancel(); } catch {} }
   send('emergency-stop');
   send('notice', 'Emergency stop: dictation, reading, and downloads stopped.');
   pushState();
@@ -745,17 +746,15 @@ ipcMain.handle('health-check', async (e) => {
     ['Gmail', 'https://mail.google.com'],
     ['YouTube', 'https://www.youtube.com'],
   ];
-  const results = [];
-  for (const [name, url] of targets) {
+  return Promise.all(targets.map(async ([name, url]) => {
     const started = Date.now();
     try {
       const res = await fetch(url, { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(10000) });
-      results.push({ name, url, ok: res.status < 500, status: res.status, ms: Date.now() - started });
+      return { name, url, ok: res.status < 500, status: res.status, ms: Date.now() - started };
     } catch (err) {
-      results.push({ name, url, ok: false, status: 0, ms: Date.now() - started, error: String(err.message || err).slice(0, 80) });
+      return { name, url, ok: false, status: 0, ms: Date.now() - started, error: String(err.message || err).slice(0, 80) };
     }
-  }
-  return results;
+  }));
 });
 ipcMain.handle('screenshot', async (e) => {
   if (!guard(e)) return { error: 'denied' };
@@ -773,7 +772,7 @@ ipcMain.handle('screenshot', async (e) => {
     return {
       path: file,
       title: 'Shot ' + stamp.slice(0, 16).replace('T', ' '),
-      body: `${mode === 'surf' && tab ? tab.title + '\n' + tab.url : 'Muse mode'}\nScreenshot saved: ${file}\nImage also copied to clipboard, paste it anywhere.\n\n`,
+      body: `${mode === 'surf' && tab ? tab.title + '\n' + tab.url : mode === 'social' ? 'MuseAi Social mode' : 'Muse mode'}\nScreenshot saved: ${file}\nImage also copied to clipboard, paste it anywhere.\n\n`,
     };
   } catch (err) {
     return { error: 'Screenshot failed: ' + err.message };

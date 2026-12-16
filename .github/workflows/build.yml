@@ -30,7 +30,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install "faster-whisper==1.1.1" "numpy==1.26.4" "requests" "huggingface_hub==0.26.5" "av==14.2.0" "ctranslate2==4.5.0" "tokenizers==0.21.0" "onnxruntime==1.20.1" "setuptools==75.8.0" "pyinstaller==6.11.1"
+          python -m pip install "faster-whisper==1.1.1" "numpy==1.26.4" "requests==2.32.3" "huggingface_hub==0.26.5" "av==14.2.0" "ctranslate2==4.5.0" "tokenizers==0.21.0" "onnxruntime==1.20.1" "setuptools==75.8.0" "pyinstaller==6.11.1"
           python -m pip list | grep -iE "faster|ctranslate|hugging|tokenizers|numpy|requests|^av "
           pyinstaller --onedir --console --name voice-sidecar --distpath build/voice --workpath build/pyi-work --specpath build --collect-all faster_whisper --collect-all ctranslate2 --collect-all av --collect-all tokenizers --collect-all numpy --collect-all requests --collect-all huggingface_hub --collect-all setuptools voice/sidecar.py
           ls build/voice
@@ -51,7 +51,7 @@ jobs:
         run: |
           cd dist
           ls -la
-          if command -v sha256sum >/dev/null; then sha256sum *.exe *.dmg *.AppImage 2>/dev/null > SHA256SUMS.txt || true;
+          ls *.exe *.dmg *.AppImage >/dev/null 2>&1 || { echo 'No installer produced'; exit 1; }; if command -v sha256sum >/dev/null; then sha256sum *.exe *.dmg *.AppImage 2>/dev/null > SHA256SUMS.txt;
           else shasum -a 256 *.dmg > SHA256SUMS.txt; fi
           cat SHA256SUMS.txt || true
       - uses: actions/upload-artifact@v4

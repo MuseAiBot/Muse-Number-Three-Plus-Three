@@ -10,9 +10,15 @@ const AUTH_PATHS = [/\/oauth2?\//i, /\/openid/i, /\/authorize(\?|$)/i, /\/connec
 function hostOf(url) { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } }
 function isMuseUrl(url) { const h = hostOf(url); return h === 'muse.ai' || h.endsWith('.muse.ai'); }
 function isAuthUrl(url) {
-  const h = hostOf(url);
-  if (AUTH_HOSTS.has(h)) return true;
-  try { const u = new URL(url); return AUTH_PATHS.some((re) => re.test(u.pathname)); } catch { return false; }
+  // Auth treatment only on known identity hosts. An auth-looking path on
+  // an arbitrary host is an ordinary link and goes to Surf Fed.
+  return AUTH_HOSTS.has(hostOf(url));
+}
+function mailtoTab(url) {
+  const to = url.slice('mailto:'.length).split('?')[0];
+  let decoded = to;
+  try { decoded = decodeURIComponent(to); } catch { /* malformed percent escape: keep raw */ }
+  return { action: 'surf-tab', url: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(decoded) };
 }
 // disposition: from setWindowOpenHandler details. Real auth popups arrive
 // as new-window with size features; target=_blank links arrive as tabs.
@@ -20,10 +26,7 @@ function classifyWindowOpen(url, disposition) {
   let scheme = '';
   try { scheme = new URL(url).protocol; } catch { return { action: 'block', reason: 'Unreadable link.' }; }
   if (scheme === 'about:') return { action: 'auth-popup' };
-  if (scheme === 'mailto:') {
-    const to = url.slice('mailto:'.length).split('?')[0];
-    return { action: 'surf-tab', url: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(decodeURIComponent(to)) };
-  }
+  if (scheme === 'mailto:') return mailtoTab(url);
   if (scheme !== 'http:' && scheme !== 'https:') return { action: 'block', reason: `Kept inside the app. That link tried to open another program (${scheme}), so it was stopped.` };
   if (isAuthUrl(url) && (disposition === 'new-window' || disposition === undefined)) return { action: 'auth-popup' };
   if (isMuseUrl(url)) return { action: 'surf-tab', url };
@@ -33,26 +36,30 @@ function classifyWindowOpen(url, disposition) {
 function classifySlotNavigation(url) {
   let scheme = '';
   try { scheme = new URL(url).protocol; } catch { return { action: 'block' }; }
-  if (scheme === 'mailto:') {
-    const to = url.slice('mailto:'.length).split('?')[0];
-    return { action: 'surf-tab', url: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(decodeURIComponent(to)) };
-  }
-  if (scheme !== 'http:' && scheme !== 'https:' && scheme !== 'about:') return { action: 'block' };
+  if (scheme === 'mailto:') return mailtoTab(url);
+  if (scheme === 'about:') return { action: 'allow' };
+  if (scheme !== 'http:' && scheme !== 'https:') return { action: 'block' };
   if (isMuseUrl(url) || isAuthUrl(url)) return { action: 'allow' };
   return { action: 'surf-tab', url };
 }
-const DANGEROUS_EXT = /\.(exe|msi|bat|cmd|ps1|scr|com|jar|vbs|js|reg|dll)$/i;
-function isDangerousDownload(name) { return DANGEROUS_EXT.test(String(name || '')); }
+const DANGEROUS_EXT = /\.(exe|msi|bat|cmd|ps1|scr|com|jar|vbs|jse|js|reg|dll|hta|lnk|iso|msix|cpl|wsf|pif|gadget|msp|scf|shb|vb|vbe|wsc|wsh)$/i;
+function isDangerousDownload(name) { return DANGEROUS_EXT.test(String(name || '').replace(/[:\s.]+$/, '').replace(/::\$DATA$/i, '')); }
 function uniqueDownloadName(name, exists) {
-  const clean = String(name || 'download').replace(/[\\/:*?"<>|]/g, '_') || 'download';
+  let clean = String(name || 'download').replace(/[\\/:*?"<>|]/g, '_').replace(/[. ]+$/, '') || 'download';
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(clean)) clean = '_' + clean;
+  if (clean.length > 180) {
+    const dot = clean.lastIndexOf('.');
+    const ext = dot > 0 ? clean.slice(dot) : '';
+    clean = clean.slice(0, 180 - ext.length) + ext;
+  }
   if (!exists(clean)) return clean;
   const dot = clean.lastIndexOf('.');
   const stem = dot > 0 ? clean.slice(0, dot) : clean;
   const ext = dot > 0 ? clean.slice(dot) : '';
-  for (let i = 1; i < 1000; i++) {
+  for (let i = 1; i < 100000; i++) {
     const candidate = `${stem} (${i})${ext}`;
     if (!exists(candidate)) return candidate;
   }
-  return clean;
+  return clean + ' (' + Date.now() + ')';
 }
 module.exports = { classifyWindowOpen, classifySlotNavigation, isAuthUrl, isMuseUrl, isDangerousDownload, uniqueDownloadName };

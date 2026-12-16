@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('buddy', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   notesExport: (format, title, body) => ipcRenderer.invoke('notes-export', { format, title, body }),
   notesImport: () => ipcRenderer.invoke('notes-import'),
+  screenshot: () => ipcRenderer.invoke('screenshot'),
   onState: (fn) => ipcRenderer.on('state', (_e, s) => fn(s)),
   onNotice: (fn) => ipcRenderer.on('notice', (_e, m) => fn(m)),
   onToggleDictation: (fn) => ipcRenderer.on('toggle-dictation', () => fn()),

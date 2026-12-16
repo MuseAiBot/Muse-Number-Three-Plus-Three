@@ -85,6 +85,8 @@ function render(s) {
   const readerOn = !!(activeTab && activeTab.reader);
   $('reader').textContent = readerOn ? 'Undo reader' : 'Reader';
   $('reader').classList.toggle('is-on', readerOn);
+  $('split').classList.toggle('is-on', !!s.settings.splitView);
+  $('split').textContent = s.settings.splitView ? 'Unsplit' : 'Split';
   if (openPanelName === 'downloads' || openPanelName === 'library') renderPanel();
   syncSidebars();
   reportChromeHeight();
@@ -113,6 +115,16 @@ $('nav-reload').onclick = () => buddy.surfNav('reload');
 $('nav-home').onclick = () => buddy.surfNav('home');
 $('bookmark').onclick = () => buddy.bookmarkCurrent();
 $('reader').onclick = () => buddy.reader();
+$('split').onclick = () => buddy.saveSettings({ splitView: !(state && state.settings.splitView) });
+$('shot').onclick = async () => {
+  const r = await buddy.screenshot();
+  if (r.error) return notice(r.error);
+  if (state.settings.noteTabs.length >= 20) return notice('Screenshot saved to ' + r.path + ' but notepad is full at 20 tabs.');
+  const noteTabs = [...state.settings.noteTabs, { id: 'note-' + Date.now(), title: r.title, body: r.body }];
+  buddy.saveSettings({ noteTabs, activeNoteTab: noteTabs.length - 1, rightBar: true });
+  $('rightbar').hidden = false; sidebarWidths();
+  notice('Screenshot saved and clipped into a new note tab. Image copied too.');
+};
 async function applyZoom(delta) { const pct = await buddy.zoom(delta); if (pct) $('zoom-reset').textContent = pct + '%'; }
 $('zoom-in').onclick = () => applyZoom(0.5);
 $('zoom-out').onclick = () => applyZoom(-0.5);
@@ -307,6 +319,70 @@ setInterval(async () => {
   if (autoReadBaseline === null) { autoReadBaseline = text; autoReadLast = text; return; }
   if (text !== autoReadLast) { autoReadLast = text; speak(text); }
 }, 6000);
+
+// ---- Command palette (Ctrl+K) ----------------------------------------------
+const PALETTE_COMMANDS = [
+  ['Switch to Muse Number 3', () => buddy.switchSlot(0)],
+  ['Switch to Muse Number 2', () => buddy.switchSlot(1)],
+  ['Switch to Muse Number 1', () => buddy.switchSlot(2)],
+  ['Switch to Muse Number 4', () => buddy.switchSlot(3)],
+  ['Switch to Muse Number 5', () => buddy.switchSlot(4)],
+  ['Switch to Muse Number 6', () => buddy.switchSlot(5)],
+  ['Show All Muses', () => buddy.switchSlot(state.allSlot)],
+  ['Next three Muses', () => buddy.allPage(1)],
+  ['Previous three Muses', () => buddy.allPage(-1)],
+  ['Surf Fed mode', () => buddy.setMode('surf')],
+  ['Muse mode', () => buddy.setMode('muse')],
+  ['Reader on or off', () => buddy.reader()],
+  ['Split view on or off', () => $('split').click()],
+  ['Screenshot to notepad', () => $('shot').click()],
+  ['Open notepad extensions bar', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); }],
+  ['Left bar on or off', () => $('left-toggle').click()],
+  ['Slide bars down or up', () => $('chrome-toggle').click()],
+  ['Settings', () => togglePanel('settings')],
+  ['Downloads', () => togglePanel('downloads')],
+  ['Bookmarks', () => togglePanel('library')],
+  ['Bookmark this page', () => buddy.bookmarkCurrent()],
+  ['New Surf Fed tab', () => buddy.surfNew()],
+  ['Dictate', () => startDictation()],
+  ['Read that aloud', () => $('read').click()],
+  ['Stop reading', () => $('tts-stop').click()],
+];
+function renderPalette(filter) {
+  const list = $('palette-list');
+  const q = String(filter || '').toLowerCase();
+  const matches = PALETTE_COMMANDS.filter(([label]) => label.toLowerCase().includes(q)).slice(0, 12);
+  list.innerHTML = '';
+  matches.forEach(([label, fn]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = () => { closePalette(); fn(); };
+    list.appendChild(b);
+  });
+  return matches;
+}
+function openPalette() {
+  $('palette').hidden = false;
+  $('palette-input').value = '';
+  renderPalette('');
+  reportChromeHeight();
+  $('palette-input').focus();
+}
+function closePalette() { $('palette').hidden = true; reportChromeHeight(); }
+$('palette-input').addEventListener('input', (e) => renderPalette(e.target.value));
+$('palette-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const matches = renderPalette(e.target.value);
+    if (matches.length) { closePalette(); matches[0][1](); }
+  }
+  if (e.key === 'Escape') closePalette();
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    $('palette').hidden ? openPalette() : closePalette();
+  }
+});
 
 // ---- Side bars: pop out as their own slot, never over the Muse ----------
 // Left bar: Muses, Surf Fed tabs, bookmarks, history.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- Batch 1: split view in Surf Fed (two pages side by side, toggle), screenshot to notepad (page shot saved, note tab created with title, link, and file), command palette on Ctrl+K.
+- BUILD-TRACKER.md tracks every version, additions, proof, and known issues.
+
 ## 1.2.0
 - Settings, Downloads, and Bookmarks panels actually show: they were opening underneath the page view, invisible. The page now shrinks to make room, panels update live, and Esc or Close puts them away.
 - Notices and site permission prompts moved into the bottom bar where they can be seen.

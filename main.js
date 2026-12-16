@@ -101,8 +101,15 @@ function layout() {
     if (v.setVisible) v.setVisible(show);
   });
   surfTabs.forEach((t, i) => {
-    const show = mode === 'surf' && i === activeSurf;
-    t.view.setBounds(show ? b : hidden);
+    let show = mode === 'surf' && i === activeSurf;
+    let bounds = show ? b : hidden;
+    if (mode === 'surf' && settings && settings.splitView && surfTabs.length > 1) {
+      const second = (activeSurf + 1) % surfTabs.length;
+      const gap = 4, w = Math.floor((b.width - gap) / 2);
+      if (i === activeSurf) { show = true; bounds = { x: b.x, y: b.y, width: w, height: b.height }; }
+      if (i === second) { show = true; bounds = { x: b.x + w + gap, y: b.y, width: w, height: b.height }; }
+    }
+    t.view.setBounds(bounds);
     if (t.view.setVisible) t.view.setVisible(show);
   });
 }
@@ -669,6 +676,28 @@ ipcMain.handle('notes-export', async (e, { format, title, body }) => {
     return { path: filePath };
   } catch (err) {
     return { error: 'Could not save: ' + err.message };
+  }
+});
+ipcMain.handle('screenshot', async (e) => {
+  if (!guard(e)) return { error: 'denied' };
+  const wc = activeWebContents();
+  if (!wc) return { error: 'Nothing to screenshot.' };
+  try {
+    const image = await wc.capturePage();
+    const dir = userFile('screenshots');
+    fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const file = path.join(dir, `shot-${stamp}.png`);
+    fs.writeFileSync(file, image.toPNG());
+    clipboard.writeImage(image);
+    const tab = surfTabs[activeSurf];
+    return {
+      path: file,
+      title: 'Shot ' + stamp.slice(0, 16).replace('T', ' '),
+      body: `${mode === 'surf' && tab ? tab.title + '\n' + tab.url : 'Muse mode'}\nScreenshot saved: ${file}\nImage also copied to clipboard, paste it anywhere.\n\n`,
+    };
+  } catch (err) {
+    return { error: 'Screenshot failed: ' + err.message };
   }
 });
 ipcMain.handle('notes-import', async (e) => {

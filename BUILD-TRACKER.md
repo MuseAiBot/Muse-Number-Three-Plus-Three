@@ -1,0 +1,33 @@
+# Build tracker
+
+Every version, what was added, proof, and known issues. If a version has
+issues, they get written here so the next build fixes the right thing.
+
+## v1.0.0 (2026-12-15)
+- Added: 3 Muse slots 3-2-1, Surf Fed, dictation, read aloud, tray, quarantine downloads.
+- Proof: build run 49637128533 success, tests 6/6.
+- Issues found later: dictation broken in packaged sidecar (numpy mismatch). Fixed v1.1.0.
+- Issues found later: Settings/Downloads/Bookmarks panels opened under the page view, invisible. Fixed v1.2.0.
+
+## v1.1.0 (2026-12-15)
+- Added: all 6 Muses 3-2-1-4-5-6, All Muses last tab scroll by three, Ctrl+1..6.
+- Fixed: dictation proven in CI, packaged sidecar must transcribe real speech before packaging.
+- Proof: run 49661807215 success, transcript "Git-FED, dictate test. Switch to Muse6."
+- Issues: panels invisible (above). Reader had no undo. Links could prompt to open another program.
+
+## v1.2.0 (2026-12-15)
+- Added: Reader toggle with Undo/Esc, slide bars, left/right toggle side bars,
+  notepad tabs shared across modes (20 tabs, 50k chars), save notes txt/md/pdf,
+  import txt/md/pdf, slim top bar, interchangeable animated tabs,
+  strict in-app links with zero external handoff, zoom percent/reset, real update check.
+- Fixed: panels visible and live, bookmarks delete, downloads persist/cancel/remove,
+  dead settings toggles wired.
+- Proof: tests 10/10, run 49693657945 success including dictation gate.
+- Known unverified: his real microphone, live Muse sign-ins 4/5/6, SmartScreen/antivirus,
+  tray/hotkey on his Windows, PDF import on complex PDFs, auto-read reply detection.
+
+## Batches ordered 2026-12-15, all of the list, in batches
+- Batch 1 v1.3.0: split view, screenshot to notepad, command palette.
+- Batch 2: MuseAi Social mode, access health board.
+- Batch 3: Muse AI Poster approval panel, private relay inbox.
+- Batch 4: agent/job control with emergency stop, authenticator vault.

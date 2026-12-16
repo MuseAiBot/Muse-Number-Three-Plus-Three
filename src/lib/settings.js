@@ -14,7 +14,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow', notes: '', noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
+  downloadDir: '', tabAnimation: 'glow', notes: '', splitView: false, noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
@@ -55,6 +55,7 @@ function sanitize(raw) {
   if (!s.noteTabs.length) s.noteTabs = [{ id: 'note-1', title: 'Note 1', body: s.notes }];
   s.activeNoteTab = clamp(Math.trunc(s.activeNoteTab), 0, s.noteTabs.length - 1, 0);
   s.notes = s.noteTabs[s.activeNoteTab].body;
+  s.splitView = !!s.splitView;
   s.leftBar = !!s.leftBar; s.rightBar = !!s.rightBar;
   s.sitePermissions = s.sitePermissions && typeof s.sitePermissions === 'object' ? s.sitePermissions : {};
   for (const k of ['autoSend', 'holdToTalk', 'autoRead', 'adBlock', 'darkReader', 'cookieDismiss', 'startOnLogin', 'minimizeToTray', 'notifications']) s[k] = !!s[k];

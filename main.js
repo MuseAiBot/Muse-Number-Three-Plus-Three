@@ -6,7 +6,7 @@
 // Surf Fed mode: real browser tabs inside the app. Every ordinary link
 // opens here. Nothing ordinary escapes to the system browser.
 // Voice: local offline dictation sidecar + text to speech in the chrome.
-const { app, BrowserWindow, ipcMain, shell, session, Menu, Tray, nativeImage, globalShortcut, Notification, clipboard, dialog, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, session, Menu, Tray, nativeImage, globalShortcut, Notification, clipboard, dialog, safeStorage, powerSaveBlocker } = require('electron');
 const ELECTRON_MAJOR = parseInt(process.versions.electron, 10);
 const ViewClass = ELECTRON_MAJOR >= 30
   ? require('electron').WebContentsView
@@ -54,6 +54,7 @@ let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = 
 let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
+let awakeBlockerId = null, displayBlockerId = null, presenceTimer = null, presenceFlip = false, lastPresencePulse = 0;
 const permissionWaiters = new Map();
 
 function userFile(name) { return path.join(app.getPath('userData'), name); }
@@ -141,6 +142,13 @@ function statePayload() {
     mode, activeSlot, allPage, allSlot: ALL_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
     surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading, reader: !!t.readerFrom })),
     activeSurf, settings, downloads, adStats,
+    awake: {
+      on: !!(settings && settings.keepAwake),
+      pulse: !!(settings && settings.keepAwake && settings.presencePulse),
+      display: !!(settings && settings.keepAwake && settings.keepDisplayAwake),
+      blocker: awakeBlockerId !== null && powerSaveBlocker.isStarted(awakeBlockerId),
+      lastPulse: lastPresencePulse,
+    },
     version: app.getVersion(),
   };
 }
@@ -217,7 +225,7 @@ function addBookmark(url, title) {
 // ---- Surf Fed tabs --------------------------------------------------------
 function openSurfTab(url, switchMode) {
   const view = new ViewClass({
-    webPreferences: { partition: SURF_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { partition: SURF_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   const tab = { id: nextTabId++, view, title: 'New tab', url: url || 'about:blank', loading: true };
   surfTabs.push(tab);
@@ -274,7 +282,7 @@ function injectSurfExtras(wc) {
 function ensureSocialView() {
   if (socialView) return;
   socialView = new ViewClass({
-    webPreferences: { partition: 'persist:social', contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { partition: 'persist:social', contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   addView(socialView);
   attachRouting(socialView.webContents, 'surf-tab');
@@ -420,6 +428,55 @@ async function insertText(text) {
   return true;
 }
 
+
+// ---- Keep Muses Awake ------------------------------------------------------
+// Three layers, because idling has three causes:
+// 1. Muse views already run with backgroundThrottling:false, so hidden
+//    Muses keep their timers and network alive instead of being frozen.
+// 2. powerSaveBlocker stops Windows/Electron suspending the app, and can
+//    optionally keep the display itself awake.
+// 3. A tiny presence pulse every 20 seconds: a 1px mouse move inside each
+//    Muse page, no click, no typing, nothing sent. It gives the Muse web
+//    app real activity so its own away/idle timer keeps resetting.
+// Honest limit: Muse's server can still mark presence away by its own
+// rules. This removes every local cause and keeps feeding activity.
+function setBlocker(currentId, type, on) {
+  try {
+    if (on && (currentId === null || !powerSaveBlocker.isStarted(currentId))) return powerSaveBlocker.start(type);
+    if (!on && currentId !== null && powerSaveBlocker.isStarted(currentId)) powerSaveBlocker.stop(currentId);
+  } catch (e) { logLine('power blocker failed: ' + e.message); }
+  return on ? currentId : null;
+}
+function pulsePresence() {
+  if (!settings || !settings.keepAwake || !settings.presencePulse) return;
+  presenceFlip = !presenceFlip;
+  const x = presenceFlip ? 3 : 2;
+  for (const view of slotViews) {
+    const wc = view && view.webContents;
+    if (!wc || wc.isDestroyed()) continue;
+    try { wc.sendInputEvent({ type: 'mouseMove', x, y: 2 }); } catch {}
+    try {
+      wc.executeJavaScript("window.dispatchEvent(new MouseEvent('mousemove',{bubbles:true}));document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true}));", true).catch(() => {});
+    } catch {}
+  }
+  lastPresencePulse = Date.now();
+}
+function applyKeepAwake() {
+  const on = !!(settings && settings.keepAwake);
+  awakeBlockerId = setBlocker(awakeBlockerId, 'prevent-app-suspension', on);
+  displayBlockerId = setBlocker(displayBlockerId, 'prevent-display-sleep', on && settings.keepDisplayAwake);
+  if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+  if (on && settings.presencePulse) {
+    presenceTimer = setInterval(pulsePresence, 20000);
+    setTimeout(pulsePresence, 3000);
+  }
+}
+function stopKeepAwake() {
+  awakeBlockerId = setBlocker(awakeBlockerId, 'prevent-app-suspension', false);
+  displayBlockerId = setBlocker(displayBlockerId, 'prevent-display-sleep', false);
+  if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+}
+
 // ---- Window ----------------------------------------------------------------
 function createWindow() {
   store = new SettingsStore(userFile('settings.json'));
@@ -439,7 +496,7 @@ function createWindow() {
     title: 'Muse Number Three Plus Three',
     icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true, backgroundColor: '#0b0b10',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   // Off-screen saved position (monitor unplugged) opens centered instead.
   const { screen } = require('electron');
@@ -476,6 +533,7 @@ function createWindow() {
     });
   } catch { logLine('global shortcut unavailable'); }
   if (settings.startOnLogin) app.setLoginItemSettings({ openAtLogin: true });
+  applyKeepAwake();
 }
 function setupTray() {
   try {
@@ -503,6 +561,7 @@ app.on('before-quit', () => {
   app.isQuitting = true;
   if (settings && settings.historyRetention === 'clear-on-close') store.save({ history: [] });
   if (sidecar) { try { sidecar.stdin.end(); sidecar.kill(); } catch {} }
+  stopKeepAwake();
   globalShortcut.unregisterAll();
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
@@ -580,6 +639,7 @@ ipcMain.handle('save-settings', (e, patch) => {
   if ('startOnLogin' in (patch || {})) app.setLoginItemSettings({ openAtLogin: !!settings.startOnLogin });
   if ('darkReader' in (patch || {})) surfTabs.forEach((tab) => applyDarkReader(tab.view.webContents));
   if ('cookieDismiss' in (patch || {}) && settings.cookieDismiss) surfTabs.forEach((tab) => injectSurfExtras(tab.view.webContents));
+  if (['keepAwake', 'presencePulse', 'keepDisplayAwake'].some((k) => k in (patch || {}))) applyKeepAwake();
   layout(); pushState(); return settings;
 });
 ipcMain.on('sidebar-open', (e, left, right) => {

@@ -40,6 +40,7 @@ browser mode inside the same app, local voice dictation, and text to speech.
   hover lift, glow, click ripple, panel slide-in, and notice pop.
   Use the Theme button, Settings swatches, Ctrl+K, or say next theme.
   Dynamic effects can be turned off in Settings.
+- **Keep Muses Awake.** On by default with an Awake pill in the top bar: Muse pages stay unthrottled, Windows cannot suspend the app, and a tiny presence pulse every 20 seconds keeps activity flowing so stepping away does not idle the Muses. It never clicks, types, or sends. Settings can disable it or also keep the display awake.
 - **Proper desktop behavior.** Settings, window and tab memory, crash
   restore, tray icon, notifications, single instance, downloads quarantine
   with SHA-256 and a hard warning on program files, per site permission

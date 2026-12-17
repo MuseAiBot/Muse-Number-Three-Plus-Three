@@ -90,6 +90,15 @@ function render(s) {
   state = s;
   applyTheme(s.settings.theme);
   document.body.classList.toggle('fx-off', s.settings.uiEffects === false);
+  const awakeBtn = $('awake-toggle');
+  if (awakeBtn) {
+    const on = s.settings.keepAwake !== false;
+    awakeBtn.textContent = on ? 'Awake ON' : 'Awake OFF';
+    awakeBtn.classList.toggle('is-on', on);
+    awakeBtn.title = on
+      ? 'Keep Muses Awake is ON: Muse pages are not throttled, Windows cannot suspend the app, and a tiny presence pulse runs every 20 seconds. Click to turn off.'
+      : 'Keep Muses Awake is OFF. Click to stop the Muses idling.';
+  }
   $('mode-muse').classList.toggle('is-active', s.mode === 'muse');
   $('mode-surf').classList.toggle('is-active', s.mode === 'surf');
   $('mode-social').classList.toggle('is-active', s.mode === 'social');
@@ -223,6 +232,11 @@ window.addEventListener('resize', () => {
 });
 
 $('theme-cycle').onclick = nextTheme;
+$('awake-toggle').onclick = () => {
+  const on = !(state && state.settings.keepAwake !== false);
+  buddy.saveSettings({ keepAwake: on });
+  notice(on ? 'Keep Muses Awake ON. Presence pulse every 20 seconds.' : 'Keep Muses Awake OFF.');
+};
 document.addEventListener('pointerdown', (e) => {
   if (document.body.classList.contains('fx-off')) return;
   const btn = e.target.closest('button');
@@ -420,6 +434,10 @@ function runCommand(cmd) {
     case 'home': buddy.pageNav('home'); break;
     case 'theme': setTheme(cmd.theme, true); break;
     case 'next-theme': nextTheme(); break;
+    case 'keep-awake':
+      buddy.saveSettings({ keepAwake: !!cmd.on });
+      notice(cmd.on ? 'Keep Muses Awake ON.' : 'Keep Muses Awake OFF.');
+      break;
     case 'new-tab': buddy.surfNew(); break;
     case 'close-tab': if (state && state.mode === 'surf') confirmAction('Closing tab', () => buddy.surfClose(state.activeSurf)); break;
     case 'bookmark': buddy.bookmarkCurrent(); break;
@@ -502,6 +520,8 @@ const PALETTE_COMMANDS = [
   ['Reload this Muse', () => buddy.pageNav('reload')],
   ['Muse home', () => buddy.pageNav('home')],
   ['Next theme', () => nextTheme()],
+  ['Keep Muses Awake on', () => buddy.saveSettings({ keepAwake: true })],
+  ['Keep Muses Awake off', () => buddy.saveSettings({ keepAwake: false })],
   ...THEMES.map(([id, name]) => ['Theme ' + name, () => setTheme(id, true)]),
   ['Access health check', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); runHealthCheck(); }],
   ['Reader on or off', () => { buddy.setMode('surf'); buddy.reader(); }],
@@ -878,6 +898,9 @@ function renderPanel() {
     <label>Reading volume<input type="range" min="0" max="1" step="0.1" data-set-range="ttsVolume" value="${s.ttsVolume}"></label>
     <div class="row"><span><strong>Theme</strong><br><small>Click one. It applies right away and stays saved.</small></span></div>
     <div class="theme-grid">${THEMES.map(([id, name, desc, a, b]) => `<button type="button" class="theme-card ${s.theme === id ? 'is-on' : ''}" data-theme-choice="${id}"><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div>
+    ${check('keepAwake', 'Keep Muses Awake (no throttling, no app suspension)')}
+    ${check('presencePulse', 'Presence pulse every 20 seconds (tiny mouse move, never clicks or types)')}
+    ${check('keepDisplayAwake', 'Also keep the display awake (screen will not sleep)')}
     ${check('uiEffects', 'Dynamic UI effects (flowing colors, glow, ripple)')}
     <label>Animated tabs<select data-set-sel="tabAnimation">
       ${[['glow', 'Glow (active tab breathes)'], ['slide', 'Slide (gradient flows)'], ['wave', 'Wave (tabs ripple)'], ['pulse', 'Pulse (active tab fades)'], ['none', 'None']].map(([v, label]) => `<option value="${v}" ${s.tabAnimation === v ? 'selected' : ''}>${label}</option>`).join('')}

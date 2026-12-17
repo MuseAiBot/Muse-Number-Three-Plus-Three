@@ -66,6 +66,13 @@ issues, they get written here so the next build fixes the right thing.
 - Also added on his report: visible Back, Reload Muse, and Muse home on the Muse side; Ctrl+R/F5 reload the exact instance; All Muses reloads the three showing.
 - Proof: tests 14/14 including exact auth.meta.com bootstrap regression, Windows run 49821641424 every step green including dictation gate, release v1.6.2 read back, Setup 162,653,052 SHA 502e40d2, Portable 162,406,828 SHA 04c9e081. First login-only build 49821122931 was superseded before release by the reload-controls build.
 
+## v1.9.0 Keep Muses Awake
+
+- His order Dec 17: stepping away idles the Muses almost immediately; browser should keep them awake or longer from idling.
+- Awake ON pill, default on. Unthrottled Muse/Surf/Social/chrome views, powerSaveBlocker prevent-app-suspension, optional prevent-display-sleep, 20s presence pulse (1px mouse move per Muse page, no click/type/send), Settings toggles, voice keep muses awake / let muses sleep.
+- Honest limit recorded: server-side presence rules are Muse's, local causes removed.
+- Proof: recorded after build.
+
 ## v1.8.0 dynamic multi-color themes + UI effects
 
 - His orders Dec 16: themes more dynamic and multi-colored, everything cannot be one color, improve UI, add UI effects.

@@ -197,3 +197,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5),var(--c6))}
 body.fx-off *,body.fx-off *::before,body.fx-off *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){#topbar,#bottombar,.brand,#theme-cycle,.tab.is-active,.theme-card,#level-fill{animation:none!important}}
+
+#awake-toggle{font-weight:900;white-space:nowrap}
+#awake-toggle.is-on{background:linear-gradient(90deg,var(--c4),var(--c1));color:#06130b;border:0;box-shadow:0 0 14px color-mix(in srgb,var(--c4) 55%,transparent)}

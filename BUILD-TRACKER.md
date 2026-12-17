@@ -71,7 +71,7 @@ issues, they get written here so the next build fixes the right thing.
 - His order Dec 17: stepping away idles the Muses almost immediately; browser should keep them awake or longer from idling.
 - Awake ON pill, default on. Unthrottled Muse/Surf/Social/chrome views, powerSaveBlocker prevent-app-suspension, optional prevent-display-sleep, 20s presence pulse (1px mouse move per Muse page, no click/type/send), Settings toggles, voice keep muses awake / let muses sleep.
 - Honest limit recorded: server-side presence rules are Muse's, local causes removed.
-- Proof: recorded after build.
+- Proof: tests 18/18, Awake ON pill screenshot-checked, Windows run 50097243695 green including dictation gate, release v1.9.0 read back. Setup 162,667,941 bytes SHA-256 193ba31e, Portable 162,421,713 SHA-256 0bf52275.
 
 ## v1.8.0 dynamic multi-color themes + UI effects
 

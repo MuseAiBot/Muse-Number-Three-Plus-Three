@@ -40,6 +40,7 @@ browser mode inside the same app, local voice dictation, and text to speech.
   hover lift, glow, click ripple, panel slide-in, and notice pop.
   Use the Theme button, Settings swatches, Ctrl+K, or say next theme.
   Dynamic effects can be turned off in Settings.
+- **Mail mode.** MuseAi-Mail inside the app as the Mail tab: service catalog, GM1/GM2 sub-accounts renamed HUN/TAT, Single/Split 2/Split 3/Stack, botted mail, dark instances, unread badge. Muse, Surf Fed, Social, and Mail tabs drag into any order and save.
 - **Keep Muses Awake.** On by default with an Awake pill in the top bar: Muse pages stay unthrottled, Windows cannot suspend the app, and a tiny presence pulse every 20 seconds keeps activity flowing so stepping away does not idle the Muses. It never clicks, types, or sends. Settings can disable it or also keep the display awake.
 - **Proper desktop behavior.** Settings, window and tab memory, crash
   restore, tray icon, notifications, single instance, downloads quarantine

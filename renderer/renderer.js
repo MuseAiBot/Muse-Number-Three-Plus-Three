@@ -86,6 +86,44 @@ $('chrome-toggle').onclick = () => {
   reportChromeHeight();
   if (!hidden) notice('Bars back. Click Slide bars down for a fuller browser.');
 };
+
+const MODE_LABELS = { muse: 'Muse', surf: 'Surf Fed', social: 'Social', mail: 'Mail' };
+let modeSwitchSignature = '';
+function buildModeSwitch(s) {
+  const order = (s.settings.modeOrder || ['muse', 'surf', 'social', 'mail'])
+    .filter((m) => MODE_LABELS[m]);
+  const signature = order.join(',') + '|' + s.mode + '|' + (s.mailUnread || 0);
+  if (signature === modeSwitchSignature) return;
+  modeSwitchSignature = signature;
+  const box = $('mode-switch');
+  box.innerHTML = '';
+  order.forEach((m) => {
+    const b = document.createElement('button');
+    b.id = 'mode-' + m;
+    b.type = 'button';
+    b.className = 'mode' + (s.mode === m ? ' is-active' : '');
+    b.textContent = m === 'mail' && s.mailUnread ? 'Mail (' + s.mailUnread + ')' : MODE_LABELS[m];
+    b.title = MODE_LABELS[m] + ' mode. Drag to swap tab order.';
+    b.draggable = true;
+    b.onclick = () => buddy.setMode(m);
+    b.ondragstart = (e) => { e.dataTransfer.setData('text/plain', m); e.dataTransfer.effectAllowed = 'move'; };
+    b.ondragover = (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; b.classList.add('drag-over'); };
+    b.ondragleave = () => b.classList.remove('drag-over');
+    b.ondrop = (e) => {
+      e.preventDefault(); b.classList.remove('drag-over');
+      const dragged = e.dataTransfer.getData('text/plain');
+      if (!dragged || dragged === m) return;
+      const next = [...order];
+      const from = next.indexOf(dragged), to = next.indexOf(m);
+      [next[from], next[to]] = [next[to], next[from]];
+      modeSwitchSignature = '';
+      buddy.saveSettings({ modeOrder: next });
+      notice('Mode tabs swapped: ' + next.map((x) => MODE_LABELS[x]).join(' - '));
+    };
+    box.appendChild(b);
+  });
+}
+
 function render(s) {
   state = s;
   applyTheme(s.settings.theme);
@@ -99,13 +137,11 @@ function render(s) {
       ? 'Keep Muses Awake is ON: Muse pages are not throttled, Windows cannot suspend the app, and a tiny presence pulse runs every 20 seconds. Click to turn off.'
       : 'Keep Muses Awake is OFF. Click to stop the Muses idling.';
   }
-  $('mode-muse').classList.toggle('is-active', s.mode === 'muse');
-  $('mode-surf').classList.toggle('is-active', s.mode === 'surf');
-  $('mode-social').classList.toggle('is-active', s.mode === 'social');
+  buildModeSwitch(s);
   $('surf-tools').hidden = s.mode !== 'surf';
   $('muse-tools').hidden = s.mode === 'surf';
-  $('muse-reload').textContent = s.mode === 'social' ? '\u21bb Reload Social' : '\u21bb Reload Muse';
-  $('muse-home').textContent = s.mode === 'social' ? '\u2302 Social home' : '\u2302 Muse home';
+  $('muse-reload').textContent = s.mode === 'social' ? '\u21bb Reload Social' : s.mode === 'mail' ? '\u21bb Reload Mail' : '\u21bb Reload Muse';
+  $('muse-home').textContent = s.mode === 'social' ? '\u2302 Social home' : s.mode === 'mail' ? '\u2302 Mail home' : '\u2302 Muse home';
   $('ad-stats').textContent = s.settings.adBlock ? `${s.adStats.blocked} blocked` : '';
   const bar = $('tabbar'); bar.innerHTML = '';
   if (s.mode === 'muse') {
@@ -165,9 +201,12 @@ function render(s) {
       next.onclick = () => buddy.allPage(1);
       bar.append(prev, picker, next);
     }
-  } else if (s.mode === 'social') {
+  } else if (s.mode === 'social' || s.mode === 'mail') {
     const b = document.createElement('button');
-    b.className = 'tab is-active'; b.textContent = 'MuseAi Social';
+    b.className = 'tab is-active';
+    b.textContent = s.mode === 'mail'
+      ? 'MuseAi-Mail' + (s.mailUnread ? ' (' + s.mailUnread + ' unread)' : '')
+      : 'MuseAi Social';
     bar.appendChild(b);
   } else {
     s.surfTabs.forEach((tab, i) => {
@@ -271,9 +310,6 @@ document.addEventListener('pointerdown', (e) => {
   btn.appendChild(ripple);
   setTimeout(() => ripple.remove(), 650);
 });
-$('mode-muse').onclick = () => buddy.setMode('muse');
-$('mode-surf').onclick = () => buddy.setMode('surf');
-$('mode-social').onclick = () => buddy.setMode('social');
 $('muse-back').onclick = () => buddy.pageNav('back');
 $('muse-reload').onclick = () => buddy.pageNav('reload');
 $('muse-home').onclick = () => buddy.pageNav('home');
@@ -540,6 +576,8 @@ const PALETTE_COMMANDS = [
   ['Reload this Muse', () => buddy.pageNav('reload')],
   ['Muse home', () => buddy.pageNav('home')],
   ['Next theme', () => nextTheme()],
+  ['Switch to Mail', () => buddy.setMode('mail')],
+  ['Reset mode tab order', () => buddy.saveSettings({ modeOrder: ['muse', 'surf', 'social', 'mail'] })],
   ['Keep Muses Awake on', () => buddy.saveSettings({ keepAwake: true })],
   ['Keep Muses Awake off', () => buddy.saveSettings({ keepAwake: false })],
   ...THEMES.map(([id, name]) => ['Theme ' + name, () => setTheme(id, true)]),

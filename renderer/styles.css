@@ -200,3 +200,7 @@ body.fx-off *,body.fx-off *::before,body.fx-off *::after{animation:none!importan
 
 #awake-toggle{font-weight:900;white-space:nowrap}
 #awake-toggle.is-on{background:linear-gradient(90deg,var(--c4),var(--c1));color:#06130b;border:0;box-shadow:0 0 14px color-mix(in srgb,var(--c4) 55%,transparent)}
+
+.mode{cursor:grab}.mode:active{cursor:grabbing}
+.mode.drag-over{outline:2px dashed var(--c3);outline-offset:-2px}
+#mode-mail.is-active{background:linear-gradient(90deg,var(--c2),var(--c6));color:var(--on-accent)}

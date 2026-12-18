@@ -18,6 +18,7 @@
       "main.js",
       "preload.js",
       "renderer/**/*",
+      "mail/**/*",
       "src/**/*",
       "assets/icon.png",
       "assets/icon.ico",
@@ -83,7 +84,7 @@
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
     "start": "electron .",
-    "test": "node --test tests/core.test.js"
+    "test": "node --test tests/core.test.js mail/tests/core.test.js"
   },
-  "version": "1.9.1"
+  "version": "2.0.0"
 }

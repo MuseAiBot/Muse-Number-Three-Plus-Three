@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
+<title>MuseAi-Mail</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header id="topbar">
+  <div class="brand">MUSEAI<span>-MAIL</span></div>
+  <nav id="modes" aria-label="View mode">
+    <button data-mode="single">SINGLE</button><button data-mode="split2">SPLIT 2</button>
+    <button data-mode="split3">SPLIT 3</button><button data-mode="stack">STACK</button>
+    <button data-mode="surf" id="surfBtn">🌊 SURF FED</button>
+  </nav>
+  <div id="themeBar">
+    <button id="bottedToggle" title="Swap human mail list for AI agent botted mail list">🤖 BOTTED MAIL</button>
+    <button id="darkToggle" title="Dark mode for every mail instance">🌙 DARK</button>
+    <select id="themeSelect" aria-label="Gradient theme">
+      <option value="blue">Blue gradient</option><option value="violet">Violet gradient</option>
+      <option value="teal">Teal gradient</option><option value="sunset">Sunset gradient</option>
+    </select>
+  </div>
+  <div id="unreadTotal" title="Total unread across accounts">✉ 0 unread</div>
+  <div class="tags"><s>ADS</s><s>BLOAT</s><s>SUBSCRIPTION BEGGING</s></div>
+</header>
+<div id="updateBanner" hidden></div>
+<div id="shell">
+  <aside id="rail">
+    <input id="search" type="search" placeholder="Search services or accounts (Ctrl+K)…" aria-label="Search services and accounts">
+    <div id="services"></div>
+    <form id="customForm">
+      <div class="customTitle">ADD CUSTOM SERVICE</div>
+      <input id="customName" placeholder="Name (e.g. My Mail)" maxlength="24" required>
+      <input id="customUrl" placeholder="https://mail.example.com/" required>
+      <button type="submit">+ Add by URL</button>
+    </form>
+  </aside>
+  <main id="stage"></main>
+</div>
+<div id="toast" role="status"></div>
+<script src="renderer.js"></script>
+</body></html>

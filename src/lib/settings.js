@@ -14,7 +14,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: true, keepDisplayAwake: false, notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
+  downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: true, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'social', 'mail'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
@@ -24,7 +24,11 @@ function clamp(n, lo, hi, fallback) {
 function sanitize(raw) {
   const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
   s.defaultMode = s.defaultMode === 'surf' ? 'surf' : 'muse';
-  s.mode = ['surf', 'social'].includes(s.mode) ? s.mode : 'muse';
+  s.mode = ['surf', 'social', 'mail'].includes(s.mode) ? s.mode : 'muse';
+  s.modeOrder = Array.isArray(s.modeOrder)
+    ? [...new Set(s.modeOrder.filter((m) => ['muse', 'surf', 'social', 'mail'].includes(m)))]
+    : [];
+  for (const m of ['muse', 'surf', 'social', 'mail']) if (!s.modeOrder.includes(m)) s.modeOrder.push(m);
   s.defaultSlot = clamp(Math.trunc(s.defaultSlot), 0, 5, 0);
   s.activeSlot = clamp(Math.trunc(s.activeSlot), 0, 6, 0); // 6 = All Muses tab
   s.allPage = clamp(Math.trunc(s.allPage), 0, 1, 0);

@@ -6,7 +6,7 @@
 // Surf Fed mode: real browser tabs inside the app. Every ordinary link
 // opens here. Nothing ordinary escapes to the system browser.
 // Voice: local offline dictation sidecar + text to speech in the chrome.
-const { app, BrowserWindow, ipcMain, shell, session, Menu, Tray, nativeImage, globalShortcut, Notification, clipboard, dialog, safeStorage, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, session, Menu, Tray, nativeImage, globalShortcut, Notification, clipboard, dialog, safeStorage, powerSaveBlocker, nativeTheme } = require('electron');
 const ELECTRON_MAJOR = parseInt(process.versions.electron, 10);
 const ViewClass = ELECTRON_MAJOR >= 30
   ? require('electron').WebContentsView
@@ -21,6 +21,7 @@ const { normalizeInput } = require('./src/lib/url');
 const { parseCommand, applyDictionary } = require('./src/lib/commands');
 const { extractPdfText } = require('./src/lib/pdftext');
 const { totp } = require('./src/lib/totp');
+const { initMail } = require('./mail/main');
 
 const MUSE_URL = 'https://muse.ai';
 // Muse Number 3 stays first, the daily driver. The original Desktop Buddy
@@ -50,7 +51,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
-let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null;
+let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, mailApi = null, mailUnread = 0;
 let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
@@ -119,6 +120,7 @@ function layout() {
     socialView.setBounds(show ? b : hidden);
     if (socialView.setVisible) socialView.setVisible(show);
   }
+  if (mailApi) mailApi.layoutMail(b, mode === 'mail');
 }
 const USE_WEB_CONTENTS_VIEW = ELECTRON_MAJOR >= 30;
 function addView(view) {
@@ -135,13 +137,14 @@ function activeWebContents() {
     return slotViews[i] && slotViews[i].webContents;
   }
   if (mode === 'social') return socialView && socialView.webContents;
+  if (mode === 'mail') return mailApi && mailApi.activeWebContents();
   const t = surfTabs[activeSurf]; return t && t.view.webContents;
 }
 function statePayload() {
   return {
     mode, activeSlot, allPage, allSlot: ALL_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
     surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading, reader: !!t.readerFrom })),
-    activeSurf, settings, downloads, adStats,
+    activeSurf, settings, downloads, adStats, mailUnread,
     awake: {
       on: !!(settings && settings.keepAwake),
       pulse: !!(settings && settings.keepAwake && settings.presencePulse),
@@ -292,7 +295,7 @@ function ensureSocialView() {
   socialView.webContents.loadURL('https://www.fedpromptly.com/social');
 }
 function setMode(next) {
-  mode = ['surf', 'social'].includes(next) ? next : 'muse';
+  mode = ['surf', 'social', 'mail'].includes(next) ? next : 'muse';
   if (mode === 'social') ensureSocialView();
   if (mode === 'surf' && !surfTabs.length) openSurfTab('https://www.google.com', false);
   layout(); pushState();
@@ -508,6 +511,16 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer/index.html'));
   win.webContents.on('will-navigate', (e) => e.preventDefault()); // chrome never navigates
   setupSessions();
+  mailApi = initMail({
+    app, BrowserWindow, ViewClass, ipcMain, session, nativeTheme, dialog,
+    getWin: () => win, addView,
+    openSurf: (url) => openSurfTab(url, true),
+    userDataDir: app.getPath('userData'), downloadsDir: app.getPath('downloads'),
+    onUnread: (total) => {
+      if (total !== mailUnread) { mailUnread = total; pushState(); }
+      if (tray) tray.setToolTip(total ? `Muse Number Three Plus Three — ${total} unread mail` : 'Muse Number Three Plus Three');
+    },
+  });
   slotViews = SLOTS.map((slot) => {
     const view = new ViewClass({
       webPreferences: { partition: slot.partition, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
@@ -628,6 +641,7 @@ function pageNav(action) {
   if (action === 'stop') wc.stop();
   if (action === 'home') {
     if (mode === 'social') wc.loadURL('https://www.fedpromptly.com/social');
+    else if (mode === 'mail') wc.reload();
     else openSurfTab('https://www.google.com', true);
   }
 }
@@ -879,7 +893,7 @@ ipcMain.handle('screenshot', async (e) => {
     return {
       path: file,
       title: 'Shot ' + stamp.slice(0, 16).replace('T', ' '),
-      body: `${mode === 'surf' && tab ? tab.title + '\n' + tab.url : mode === 'social' ? 'MuseAi Social mode' : 'Muse mode'}\nScreenshot saved: ${file}\nImage also copied to clipboard, paste it anywhere.\n\n`,
+      body: `${mode === 'surf' && tab ? tab.title + '\n' + tab.url : mode === 'social' ? 'MuseAi Social mode' : mode === 'mail' ? 'Mail mode' : 'Muse mode'}\nScreenshot saved: ${file}\nImage also copied to clipboard, paste it anywhere.\n\n`,
     };
   } catch (err) {
     return { error: 'Screenshot failed: ' + err.message };

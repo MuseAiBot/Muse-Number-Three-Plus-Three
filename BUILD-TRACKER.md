@@ -66,6 +66,12 @@ issues, they get written here so the next build fixes the right thing.
 - Also added on his report: visible Back, Reload Muse, and Muse home on the Muse side; Ctrl+R/F5 reload the exact instance; All Muses reloads the three showing.
 - Proof: tests 14/14 including exact auth.meta.com bootstrap regression, Windows run 49821641424 every step green including dictation gate, release v1.6.2 read back, Setup 162,653,052 SHA 502e40d2, Portable 162,406,828 SHA 04c9e081. First login-only build 49821122931 was superseded before release by the reload-controls build.
 
+## v2.2.0 Git-fed tab
+
+- His order Dec 18 01:35 EST: new tab next to Surf Fed, Git-fed permanent worker.
+- Verified live in app: mode tabs render Muse | Surf Fed | Git-fed with slide arrow, bottom tab Git-fed repository catalog, upgrade insert test passes.
+- Proof: recorded after build.
+
 ## v2.1.0 Surf Fed Sites dropdown
 
 - His order Dec 18: add them all; corrected himself, every site opens a new tab because one site wanting a new tab becomes an issue immediately.

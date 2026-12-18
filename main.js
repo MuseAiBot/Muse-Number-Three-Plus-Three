@@ -51,7 +51,8 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
-let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, mailApi = null, mailUnread = 0;
+let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, gitfedView = null, mailApi = null, mailUnread = 0;
+const GITFED_URL = 'https://git-fed-embed.fedos.workers.dev/';
 let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
@@ -120,6 +121,11 @@ function layout() {
     socialView.setBounds(show ? b : hidden);
     if (socialView.setVisible) socialView.setVisible(show);
   }
+  if (gitfedView) {
+    const show = mode === 'gitfed';
+    gitfedView.setBounds(show ? b : hidden);
+    if (gitfedView.setVisible) gitfedView.setVisible(show);
+  }
   if (mailApi) mailApi.layoutMail(b, mode === 'mail');
 }
 const USE_WEB_CONTENTS_VIEW = ELECTRON_MAJOR >= 30;
@@ -137,6 +143,7 @@ function activeWebContents() {
     return slotViews[i] && slotViews[i].webContents;
   }
   if (mode === 'social') return socialView && socialView.webContents;
+  if (mode === 'gitfed') return gitfedView && gitfedView.webContents;
   if (mode === 'mail') return mailApi && mailApi.activeWebContents();
   const t = surfTabs[activeSurf]; return t && t.view.webContents;
 }
@@ -294,9 +301,19 @@ function ensureSocialView() {
   attachRouting(socialView.webContents, 'surf-tab');
   socialView.webContents.loadURL('https://www.fedpromptly.com/social');
 }
+function ensureGitfedView() {
+  if (gitfedView) return;
+  gitfedView = new ViewClass({
+    webPreferences: { partition: 'persist:gitfed', contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
+  });
+  addView(gitfedView);
+  attachRouting(gitfedView.webContents, 'surf-tab');
+  gitfedView.webContents.loadURL(GITFED_URL);
+}
 function setMode(next) {
-  mode = ['surf', 'social', 'mail'].includes(next) ? next : 'muse';
+  mode = ['surf', 'gitfed', 'social', 'mail'].includes(next) ? next : 'muse';
   if (mode === 'social') ensureSocialView();
+  if (mode === 'gitfed') ensureGitfedView();
   if (mode === 'surf' && !surfTabs.length) openSurfTab('https://www.google.com', false);
   layout(); pushState();
 }
@@ -536,6 +553,7 @@ function createWindow() {
   for (const t of settings.surfTabs.slice(0, 20)) openSurfTab(t.url, false);
   activeSurf = Math.min(settings.activeSurfTab || 0, Math.max(0, surfTabs.length - 1));
   if (mode === 'social') ensureSocialView();
+  if (mode === 'gitfed') ensureGitfedView();
   layout();
   win.on('resize', () => { layout(); persistSoon(); });
   win.on('show', refreshChrome);
@@ -704,6 +722,7 @@ function pageNav(action) {
   if (action === 'stop') wc.stop();
   if (action === 'home') {
     if (mode === 'social') wc.loadURL('https://www.fedpromptly.com/social');
+    else if (mode === 'gitfed') wc.loadURL(GITFED_URL);
     else if (mode === 'mail') wc.reload();
     else openSurfTab('https://www.google.com', true);
   }
@@ -981,7 +1000,7 @@ ipcMain.handle('screenshot', async (e) => {
     return {
       path: file,
       title: 'Shot ' + stamp.slice(0, 16).replace('T', ' '),
-      body: `${mode === 'surf' && tab ? tab.title + '\n' + tab.url : mode === 'social' ? 'MuseAi Social mode' : mode === 'mail' ? 'Mail mode' : 'Muse mode'}\nScreenshot saved: ${file}\nImage also copied to clipboard, paste it anywhere.\n\n`,
+      body: `${mode === 'surf' && tab ? tab.title + '\n' + tab.url : mode === 'social' ? 'MuseAi Social mode' : mode === 'gitfed' ? 'Git-fed mode' : mode === 'mail' ? 'Mail mode' : 'Muse mode'}\nScreenshot saved: ${file}\nImage also copied to clipboard, paste it anywhere.\n\n`,
     };
   } catch (err) {
     return { error: 'Screenshot failed: ' + err.message };

@@ -183,8 +183,11 @@ test('keep muses awake defaults and voice', () => {
 });
 
 test('mail mode and swappable mode tabs', () => {
-  assert.deepEqual(sanitize({}).modeOrder, ['muse', 'surf', 'mail', 'social']);
-  assert.deepEqual(sanitize({ modeOrder: ['mail', 'muse', 'mail', 'junk'] }).modeOrder, ['mail', 'muse', 'surf', 'social']);
+  assert.deepEqual(sanitize({}).modeOrder, ['muse', 'surf', 'gitfed', 'mail', 'social']);
+  // Upgrade: Git-fed inserts next to Surf Fed in a saved old order.
+  assert.deepEqual(sanitize({ modeOrder: ['muse', 'surf', 'mail', 'social'] }).modeOrder,
+    ['muse', 'surf', 'gitfed', 'mail', 'social']);
+  assert.deepEqual(sanitize({ modeOrder: ['mail', 'muse', 'mail', 'junk'] }).modeOrder, ['mail', 'muse', 'surf', 'gitfed', 'social']);
   assert.equal(sanitize({ mode: 'mail' }).mode, 'mail');
   assert.deepEqual(parseCommand('check mail'), { type: 'mode', mode: 'mail' });
 });

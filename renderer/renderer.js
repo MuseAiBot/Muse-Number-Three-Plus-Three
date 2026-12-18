@@ -87,11 +87,11 @@ $('chrome-toggle').onclick = () => {
   if (!hidden) notice('Bars back. Click Slide bars down for a fuller browser.');
 };
 
-const MODE_LABELS = { muse: 'Muse', surf: 'Surf Fed', social: 'Social', mail: 'Mail' };
+const MODE_LABELS = { muse: 'Muse', surf: 'Surf Fed', gitfed: 'Git-fed', social: 'Social', mail: 'Mail' };
 let modeSwitchSignature = '';
 let modeWindowStart = 0;
 function buildModeSwitch(s) {
-  const order = (s.settings.modeOrder || ['muse', 'surf', 'mail', 'social'])
+  const order = (s.settings.modeOrder || ['muse', 'surf', 'gitfed', 'mail', 'social'])
     .filter((m) => MODE_LABELS[m]);
   // Only three mode tabs show at a time; slide to reveal the fourth.
   const activeIndex = order.indexOf(s.mode);
@@ -226,11 +226,12 @@ function render(s) {
       next.onclick = () => buddy.allPage(1);
       bar.append(prev, picker, next);
     }
-  } else if (s.mode === 'social' || s.mode === 'mail') {
+  } else if (s.mode === 'social' || s.mode === 'mail' || s.mode === 'gitfed') {
     const b = document.createElement('button');
     b.className = 'tab is-active';
     b.textContent = s.mode === 'mail'
       ? 'MuseAi-Mail' + (s.mailUnread ? ' (' + s.mailUnread + ' unread)' : '')
+      : s.mode === 'gitfed' ? 'Git-fed repository catalog'
       : 'MuseAi Social';
     bar.appendChild(b);
   } else {
@@ -645,12 +646,13 @@ const PALETTE_COMMANDS = [
   ['Showing 2 - 6 - 1', () => setAllSetByNumbers([2, 6, 1])],
   ['Surf Fed mode', () => buddy.setMode('surf')],
   ['Muse mode', () => buddy.setMode('muse')],
+  ['Git-fed mode', () => buddy.setMode('gitfed')],
   ['MuseAi Social mode', () => buddy.setMode('social')],
   ['Reload this Muse', () => buddy.pageNav('reload')],
   ['Muse home', () => buddy.pageNav('home')],
   ['Next theme', () => nextTheme()],
   ['Switch to Mail', () => buddy.setMode('mail')],
-  ['Reset mode tab order', () => buddy.saveSettings({ modeOrder: ['muse', 'surf', 'mail', 'social'] })],
+  ['Reset mode tab order', () => buddy.saveSettings({ modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'] })],
   ['Keep Muses Awake on', () => buddy.saveSettings({ keepAwake: true })],
   ['Keep Muses Awake off', () => buddy.saveSettings({ keepAwake: false })],
   ...THEMES.map(([id, name]) => ['Theme ' + name, () => setTheme(id, true)]),

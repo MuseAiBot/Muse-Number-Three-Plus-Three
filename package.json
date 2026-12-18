@@ -70,7 +70,7 @@
   "description": "All six Muse sessions, Surf Fed browser mode, local voice dictation and text to speech in one desktop app.",
   "devDependencies": {
     "electron": "^35.2.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^26.18.0"
   },
   "license": "MIT",
   "main": "main.js",

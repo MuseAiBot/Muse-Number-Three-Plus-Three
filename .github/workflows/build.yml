@@ -44,6 +44,10 @@ jobs:
           $synth.Speak("Git Fed dictate test. Switch to Muse six.")
           $synth.Dispose()
           python scripts/voice-smoke.py build/voice/voice-sidecar/voice-sidecar.exe build/voice-test.wav
+      - name: Prove text to speech speaks (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: npx electron scripts/tts-smoke.js
       - name: Package app (unsigned)
         run: npx electron-builder --publish never
       - name: Checksums

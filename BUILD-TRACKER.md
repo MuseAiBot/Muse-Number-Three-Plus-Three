@@ -66,6 +66,13 @@ issues, they get written here so the next build fixes the right thing.
 - Also added on his report: visible Back, Reload Muse, and Muse home on the Muse side; Ctrl+R/F5 reload the exact instance; All Muses reloads the three showing.
 - Proof: tests 14/14 including exact auth.meta.com bootstrap regression, Windows run 49821641424 every step green including dictation gate, release v1.6.2 read back, Setup 162,653,052 SHA 502e40d2, Portable 162,406,828 SHA 04c9e081. First login-only build 49821122931 was superseded before release by the reload-controls build.
 
+## v2.0.2 text to speech proof
+
+- His question Dec 18: ever tested TTS actually works. Answer was no, never end to end.
+- VM test: speechSynthesis present, 0 voices, synthesis-failed, and app reported nothing.
+- Fix: Test voice button, onerror notice, no-voices guidance, onstart/onend state, Windows CI gate scripts/tts-smoke.js must reach utterance end before packaging.
+- Proof: recorded after build.
+
 ## v2.0.1 clean UI, Mail after Surf Fed, slideable 3
 
 - His verdict Dec 17: UI terrible. Mail after Surf Fed. Slideable, only 3 showing at a time.

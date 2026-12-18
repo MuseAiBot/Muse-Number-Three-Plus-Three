@@ -403,20 +403,37 @@ function speak(text) {
   if (!('speechSynthesis' in window)) return notice('Text to speech is not available in this build.');
   const clean = cleanForSpeech(text);
   if (!clean) return notice('Nothing to read.');
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) {
+    $('voice-state').textContent = 'No speech voices found';
+    return notice('Text to speech has no voices on this computer. Windows Settings, Time and language, Speech, add a voice, then restart the app.');
+  }
   speechSynthesis.cancel();
   // Chunk long replies so nothing is skipped or repeated.
   const chunks = clean.match(/[^.!?]+[.!?]+|\S.{0,240}/g) || [clean];
-  for (const chunk of chunks) {
+  let finished = 0, failed = false;
+  chunks.forEach((chunk) => {
     const u = new SpeechSynthesisUtterance(chunk.trim());
-    const voice = speechSynthesis.getVoices().find((v) => v.name === $('tts-voice').value);
+    const voice = voices.find((v) => v.name === $('tts-voice').value);
     if (voice) u.voice = voice;
     u.rate = Number($('tts-rate').value) || 1;
     if (state) { u.pitch = state.settings.ttsPitch; u.volume = state.settings.ttsVolume; }
+    u.onstart = () => { $('voice-state').textContent = 'Reading aloud'; };
+    u.onend = () => {
+      finished += 1;
+      if (finished >= chunks.length && !failed) $('voice-state').textContent = 'Mic off';
+    };
+    u.onerror = (e) => {
+      if (e.error === 'canceled' || e.error === 'interrupted') return;
+      failed = true;
+      $('voice-state').textContent = 'Speech failed';
+      notice('Text to speech failed: ' + e.error + '. Try Test voice, another voice in the picker, or check Windows speech settings.');
+    };
     speechSynthesis.speak(u);
-  }
-  $('voice-state').textContent = 'Reading aloud';
+  });
 }
 $('read').onclick = async () => speak(await buddy.readTarget());
+$('tts-test').onclick = () => speak('Git Fed, text to speech is working. Muse Number Three Plus Three can read to you.');
 $('tts-pause').onclick = () => {
   if (speechSynthesis.paused) { speechSynthesis.resume(); $('tts-pause').textContent = 'Pause'; }
   else { speechSynthesis.pause(); $('tts-pause').textContent = 'Resume'; }

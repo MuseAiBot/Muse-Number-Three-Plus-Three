@@ -71,7 +71,7 @@ issues, they get written here so the next build fixes the right thing.
 - His order Dec 18: add them all; corrected himself, every site opens a new tab because one site wanting a new tab becomes an issue immediately.
 - 226 sites, 11 groups, search, favorites, recents, screenshot verified, panel shrinks page instead of covering it.
 - Includes TTS SAPI rework after v2.0.2 CI gate caught speechSynthesis synthesis-failed on Windows.
-- Proof: recorded after build.
+- Proof: run 50236393940 green every step, dictation gate pass, TTS gate pass (SAPI voices David/Zira Desktop, 291,484 byte WAV, RMS 2789.0, peak 30547, not silence), artifact 17199931864, release v2.1.0 read back, Setup 163,474,852 SHA cce7d600, Portable 163,228,622 SHA 9fa47a85. Screenshot m3p3-sites.png verified 230 rows rendered.
 
 ## v2.0.2 text to speech proof
 

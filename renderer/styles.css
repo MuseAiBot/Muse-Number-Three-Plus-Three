@@ -237,3 +237,7 @@ body.fx-off *,body.fx-off *::before,body.fx-off *::after{animation:none!importan
 .site-row .site-open { flex: 1; text-align: left; padding: 7px 10px; border-radius: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-row .site-star { padding: 6px 8px; border-radius: 9px; }
 .site-note { font-size: 12px; opacity: .8; margin: 4px 0 8px; }
+
+.tab .pin { cursor: pointer; opacity: .75; font-size: 11px; }
+.tab .pin:hover { opacity: 1; }
+.tab.is-pinned { border-style: solid; }

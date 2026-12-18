@@ -52,8 +52,8 @@ function sanitize(raw) {
   s.keepAwake = s.keepAwake !== false;
   s.presencePulse = s.presencePulse !== false;
   s.keepDisplayAwake = s.keepDisplayAwake === true;
-  const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.url).slice(0, 200) });
-  s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry) : [];
+  const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.url).slice(0, 200), ...(e.pinned ? { pinned: true } : {}) });
+  s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) : [];
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500).map(cleanEntry) : [];
   s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000).map(cleanEntry) : [];
   s.activeSurfTab = clamp(Math.trunc(s.activeSurfTab), 0, Math.max(0, s.surfTabs.length - 1), 0);

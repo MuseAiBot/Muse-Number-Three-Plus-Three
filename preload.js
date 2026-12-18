@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('buddy', {
   surfNew: (url) => ipcRenderer.send('surf-new', url),
   surfActivate: (i) => ipcRenderer.send('surf-activate', i),
   surfClose: (i) => ipcRenderer.send('surf-close', i),
+  surfPin: (i) => ipcRenderer.send('surf-pin', i),
   surfNav: (a) => ipcRenderer.send('surf-nav', a),
   pageNav: (a) => ipcRenderer.send('page-nav', a),
   surfGo: (raw) => ipcRenderer.invoke('surf-go', raw),

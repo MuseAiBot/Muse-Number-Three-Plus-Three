@@ -78,7 +78,7 @@ function persistSoon() {
     store.save({
       mode, activeSlot, allPage, activeSurfTab: Math.max(0, activeSurf),
       window: win.getBounds(),
-      surfTabs: surfTabs.map((t) => ({ url: t.url, title: t.title })).filter((t) => /^https?:/.test(t.url)),
+      surfTabs: surfTabs.map((t) => ({ url: t.url, title: t.title, pinned: !!t.pinned })).filter((t) => /^https?:/.test(t.url)),
     });
     settings = store.data;
   }, 400);
@@ -150,7 +150,7 @@ function activeWebContents() {
 function statePayload() {
   return {
     mode, activeSlot, allPage, allSlot: ALL_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
-    surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading, reader: !!t.readerFrom })),
+    surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading, reader: !!t.readerFrom, pinned: !!t.pinned })),
     activeSurf, settings, downloads, adStats, mailUnread,
     awake: {
       on: !!(settings && settings.keepAwake),
@@ -245,11 +245,11 @@ function addBookmark(url, title) {
   send('notice', 'Bookmarked.'); pushState();
 }
 // ---- Surf Fed tabs --------------------------------------------------------
-function openSurfTab(url, switchMode) {
+function openSurfTab(url, switchMode, pinned) {
   const view = new ViewClass({
     webPreferences: { partition: SURF_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
-  const tab = { id: nextTabId++, view, title: 'New tab', url: url || 'about:blank', loading: true };
+  const tab = { id: nextTabId++, view, title: 'New tab', url: url || 'about:blank', loading: true, pinned: !!pinned };
   surfTabs.push(tab);
   addView(view);
   attachRouting(view.webContents, 'surf-tab');
@@ -277,8 +277,20 @@ function openSurfTab(url, switchMode) {
   if (switchMode) setMode('surf'); else { layout(); pushState(); }
   return tab;
 }
+function togglePinSurfTab(index) {
+  const tab = surfTabs[index];
+  if (!tab) return;
+  tab.pinned = !tab.pinned;
+  // Pinned tabs live at the front, in pin order.
+  const active = surfTabs[activeSurf];
+  surfTabs = [...surfTabs.filter((t) => t.pinned), ...surfTabs.filter((t) => !t.pinned)];
+  activeSurf = Math.max(0, surfTabs.indexOf(active));
+  send('notice', tab.pinned ? 'Tab pinned. It stays at the front and cannot close until unpinned.' : 'Tab unpinned.');
+  layout(); pushState();
+}
 function closeSurfTab(index) {
   if (index < 0 || index >= surfTabs.length) return;
+  if (surfTabs[index].pinned) { send('notice', 'That tab is pinned. Unpin it first to close it.'); return; }
   const [tab] = surfTabs.splice(index, 1);
   removeView(tab.view);
   if (!surfTabs.length) { openSurfTab('https://www.google.com', false); return; }
@@ -559,7 +571,7 @@ function createWindow() {
     return view;
   });
   // Crash restore: reopen Surf Fed tabs from last session.
-  for (const t of settings.surfTabs.slice(0, 20)) openSurfTab(t.url, false);
+  for (const t of settings.surfTabs.slice(0, 50)) openSurfTab(t.url, false, t.pinned);
   activeSurf = Math.min(settings.activeSurfTab || 0, Math.max(0, surfTabs.length - 1));
   if (mode === 'social') ensureSocialView();
   if (mode === 'gitfed') ensureGitfedView();
@@ -705,6 +717,7 @@ ipcMain.on('all-page', (e, delta) => {
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });
 ipcMain.on('surf-close', (e, i) => { if (guard(e)) closeSurfTab(i); });
+ipcMain.on('surf-pin', (e, i) => { if (guard(e)) togglePinSurfTab(i); });
 function pageNav(action) {
   if (mode === 'muse') {
     const indexes = activeSlot === ALL_SLOT ? settings.allSet : [activeSlot];

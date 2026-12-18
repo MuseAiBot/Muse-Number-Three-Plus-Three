@@ -86,5 +86,5 @@
     "start": "electron .",
     "test": "node --test tests/core.test.js mail/tests/core.test.js"
   },
-  "version": "2.2.2"
+  "version": "2.3.0"
 }

@@ -241,11 +241,22 @@ function render(s) {
       const label = document.createElement('span');
       label.textContent = (tab.loading ? 'Loading: ' : '') + (tab.title || tab.url);
       label.title = tab.url;
-      const close = document.createElement('span');
-      close.className = 'close'; close.textContent = 'x'; close.title = 'Close tab';
-      close.onclick = (e) => { e.stopPropagation(); buddy.surfClose(i); };
+      const pin = document.createElement('span');
+      pin.className = 'pin'; pin.textContent = tab.pinned ? '\u{1F4CC}' : '\u{1F4CD}';
+      pin.title = tab.pinned ? 'Pinned. Click to unpin.' : 'Pin tab to the front';
+      pin.onclick = (e) => { e.stopPropagation(); buddy.surfPin(i); };
       b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
-      b.append(label, close);
+      if (tab.pinned) {
+        b.classList.add('is-pinned');
+        b.style.flex = '0 0 150px';
+        b.append(pin, label);
+      } else {
+        const close = document.createElement('span');
+        close.className = 'close'; close.textContent = 'x'; close.title = 'Close tab';
+        close.onclick = (e) => { e.stopPropagation(); buddy.surfClose(i); };
+        b.append(label, pin, close);
+      }
+      b.oncontextmenu = (e) => { e.preventDefault(); buddy.surfPin(i); };
       b.onclick = () => buddy.surfActivate(i);
       bar.appendChild(b);
     });
@@ -571,6 +582,7 @@ function runCommand(cmd) {
     case 'new-tab': buddy.surfNew(); break;
     case 'close-tab': if (state && state.mode === 'surf') confirmAction('Closing tab', () => buddy.surfClose(state.activeSurf)); break;
     case 'bookmark': buddy.bookmarkCurrent(); break;
+    case 'pin-tab': if (state && state.mode === 'surf') buddy.surfPin(state.activeSurf); break;
   }
 }
 // Cancel window: send, clear, and close never fire instantly from voice.
@@ -662,6 +674,7 @@ const PALETTE_COMMANDS = [
   ['Screenshot to notepad', () => $('shot').click()],
   ['Open notepad extensions bar', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); }],
   ['Left bar on or off', () => $('left-toggle').click()],
+  ['Pin or unpin current Surf Fed tab', () => { if (state && state.mode === 'surf') buddy.surfPin(state.activeSurf); }],
   ['Surf Fed sites dropdown', () => { if (!sitesOpen) $('sites-toggle').click(); }],
   ['Test text to speech', () => speak('Git Fed, text to speech is working.')],
   ['Slide bars down or up', () => $('chrome-toggle').click()],

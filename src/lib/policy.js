@@ -65,7 +65,7 @@ function classifyWindowOpen(url, disposition, role) {
   if (isAuthUrl(url)) return { action: 'auth-popup' };
   // From inside a Muse instance, connect flows and muse.ai links stay
   // in that instance's session. From anywhere else they are Surf Fed tabs.
-  if (role === 'muse-slot' && (isMuseUrl(url) || isConnectUrl(url))) return { action: 'auth-popup' };
+  if ((role === 'muse-slot' || role === 'auth-popup') && (isMuseUrl(url) || isConnectUrl(url))) return { action: 'auth-popup' };
   return { action: 'surf-tab', url };
 }
 // Same-window navigation inside a Muse slot.

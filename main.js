@@ -169,9 +169,11 @@ function refreshChrome() { if (win && !win.isDestroyed()) { layout(); pushState(
 
 // ---- Link routing: the Surf Fed rule -------------------------------------
 function attachRouting(webContents, role) {
+  let pendingAuthPopup = false;
   webContents.setWindowOpenHandler((details) => {
     const decision = classifyWindowOpen(details.url, details.disposition, role);
     if (decision.action === 'auth-popup') {
+      pendingAuthPopup = true;
       // Allow, preserving window.opener and POST body. No partition set:
       // the popup inherits the opener session, which is the correct one.
       return {
@@ -187,7 +189,14 @@ function attachRouting(webContents, role) {
     else send('notice', decision.reason || 'Link blocked.');
     return { action: 'deny' };
   });
-  webContents.on('did-create-window', (child) => attachRouting(child.webContents, role));
+  webContents.on('did-create-window', (child) => {
+    // Auth popup children keep their own role: everything inside the
+    // popup navigates inside the popup. Routing it like a Muse slot
+    // opened a duplicate Surf Fed tab and left the popup blank, his
+    // Dec 18 screenshot.
+    attachRouting(child.webContents, pendingAuthPopup ? 'auth-popup' : role);
+    pendingAuthPopup = false;
+  });
   webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     const key = String(input.key || '').toLowerCase();
@@ -201,7 +210,7 @@ function attachRouting(webContents, role) {
     // to a default browser or another program.
     let scheme = ''; try { scheme = new URL(url).protocol; } catch {}
     if (scheme === 'about:' || scheme === 'data:') return;
-    if (role === 'surf-tab' && (scheme === 'http:' || scheme === 'https:')) return;
+    if ((role === 'surf-tab' || role === 'auth-popup') && (scheme === 'http:' || scheme === 'https:')) return;
     const d = classifySlotNavigation(url);
     if (role === 'muse-slot' && d.action === 'allow') return;
     event.preventDefault();

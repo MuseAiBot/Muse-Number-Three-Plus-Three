@@ -388,21 +388,44 @@ function cleanForSpeech(text) {
     .replace(/[#>*_`|]/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
-function loadVoices() {
-  const sel = $('tts-voice'); const voices = speechSynthesis.getVoices();
+async function loadVoices() {
+  const sel = $('tts-voice');
+  // Windows: SAPI voices from the main process (speechSynthesis failed CI).
+  let names = [];
+  try { names = await buddy.ttsVoices(); } catch { names = []; }
+  if (!names.length && 'speechSynthesis' in window) {
+    names = speechSynthesis.getVoices().map((v) => v.name);
+  }
   sel.innerHTML = '';
-  voices.forEach((v) => {
+  names.forEach((name) => {
     const o = document.createElement('option');
-    o.value = v.name; o.textContent = `${v.name} (${v.lang})`;
-    if (state && state.settings.ttsVoice === v.name) o.selected = true;
+    o.value = name; o.textContent = name;
+    if (state && state.settings.ttsVoice === name) o.selected = true;
     sel.appendChild(o);
   });
 }
-if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
-function speak(text) {
-  if (!('speechSynthesis' in window)) return notice('Text to speech is not available in this build.');
+loadVoices();
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = loadVoices;
+buddy.onTtsState((s) => {
+  if (s === 'speaking') $('voice-state').textContent = 'Reading aloud';
+  if (s === 'done') $('voice-state').textContent = 'Mic off';
+});
+async function speak(text) {
   const clean = cleanForSpeech(text);
   if (!clean) return notice('Nothing to read.');
+  // Windows SAPI first: proven synthesis path. speechSynthesis is fallback.
+  try {
+    const res = await buddy.ttsSpeak(clean, {
+      voice: $('tts-voice').value,
+      rate: Number($('tts-rate').value) || 1,
+      volume: state ? state.settings.ttsVolume : 1,
+    });
+    if (res && res.ok) { $('voice-state').textContent = 'Reading aloud'; return; }
+    if (res && res.error && res.error !== 'not-windows') {
+      return notice('Text to speech failed: ' + res.error);
+    }
+  } catch { /* fall through to speechSynthesis */ }
+  if (!('speechSynthesis' in window)) return notice('Text to speech is not available in this build.');
   const voices = speechSynthesis.getVoices();
   if (!voices.length) {
     $('voice-state').textContent = 'No speech voices found';
@@ -434,11 +457,19 @@ function speak(text) {
 }
 $('read').onclick = async () => speak(await buddy.readTarget());
 $('tts-test').onclick = () => speak('Git Fed, text to speech is working. Muse Number Three Plus Three can read to you.');
+let ttsPaused = false;
 $('tts-pause').onclick = () => {
-  if (speechSynthesis.paused) { speechSynthesis.resume(); $('tts-pause').textContent = 'Pause'; }
-  else { speechSynthesis.pause(); $('tts-pause').textContent = 'Resume'; }
+  ttsPaused = !ttsPaused;
+  buddy.ttsControl(ttsPaused ? 'pause' : 'resume');
+  if ('speechSynthesis' in window) { if (ttsPaused) speechSynthesis.pause(); else speechSynthesis.resume(); }
+  $('tts-pause').textContent = ttsPaused ? 'Resume' : 'Pause';
 };
-$('tts-stop').onclick = () => { speechSynthesis.cancel(); $('voice-state').textContent = 'Mic off'; };
+$('tts-stop').onclick = () => {
+  ttsPaused = false; $('tts-pause').textContent = 'Pause';
+  buddy.ttsControl('stop');
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  $('voice-state').textContent = 'Mic off';
+};
 $('tts-voice').onchange = (e) => buddy.saveSettings({ ttsVoice: e.target.value });
 $('tts-rate').onchange = (e) => buddy.saveSettings({ ttsRate: Number(e.target.value) });
 buddy.onReadText(speak);
@@ -448,7 +479,7 @@ async function startDictation() {
   if (recorder && recorder.state === 'recording') return stopDictation();
   if (dictationStarting) { stopWhenStarted = true; return; }
   dictationStarting = true; stopWhenStarted = false;
-  if ('speechSynthesis' in window) speechSynthesis.cancel(); // never transcribe itself
+  buddy.ttsControl('stop'); if ('speechSynthesis' in window) speechSynthesis.cancel(); // never transcribe itself
   try {
     const deviceId = state && state.settings.micDeviceId;
     stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
@@ -629,6 +660,8 @@ const PALETTE_COMMANDS = [
   ['Screenshot to notepad', () => $('shot').click()],
   ['Open notepad extensions bar', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); }],
   ['Left bar on or off', () => $('left-toggle').click()],
+  ['Surf Fed sites dropdown', () => { if (!sitesOpen) $('sites-toggle').click(); }],
+  ['Test text to speech', () => speak('Git Fed, text to speech is working.')],
   ['Slide bars down or up', () => $('chrome-toggle').click()],
   ['Settings', () => togglePanel('settings')],
   ['Downloads', () => togglePanel('downloads')],
@@ -693,7 +726,7 @@ function syncSidebars() {
     $('rightbar').hidden = !state.settings.rightBar;
     sidebarWidths();
   }
-  if (!$('leftbar').hidden) {
+  if (!$('leftbar').hidden && !sitesOpen) {
     const scroll = $('leftbar').scrollTop;
     renderLeftBar();
     $('leftbar').scrollTop = scroll;
@@ -725,6 +758,80 @@ function renderLeftBar() {
   el.querySelectorAll('[data-left-tab]').forEach((b) => b.onclick = () => buddy.surfActivate(Number(b.dataset.leftTab)));
   el.querySelectorAll('[data-left-open]').forEach((b) => b.onclick = () => buddy.surfNew(b.dataset.leftOpen));
 }
+
+// ---- Surf Fed Sites dropdown -----------------------------------------------
+// His rule Dec 18: add them all, and EVERY site opens in a NEW tab. No site
+// ever replaces the tab he is sitting on.
+let sitesOpen = false;
+let sitesQuery = '';
+function allSites() {
+  return (window.SURF_SITES || []).flatMap((g) => g.sites.map((s) => ({ ...s, group: g.name })));
+}
+function siteRow(site) {
+  const fav = state.settings.siteFavorites.includes(site.url);
+  return `<div class="site-row">
+    <button class="site-open" data-site-open="${esc(site.url)}" data-site-name="${esc(site.name)}" title="${esc(site.url)} (opens in a new tab)">${esc(site.name)}</button>
+    <button class="site-star" data-site-star="${esc(site.url)}" title="${fav ? 'Remove favorite' : 'Favorite'}">${fav ? '★' : '☆'}</button>
+  </div>`;
+}
+function renderSites() {
+  const el = $('leftbar');
+  const q = sitesQuery.trim().toLowerCase();
+  const match = (s) => !q || s.name.toLowerCase().includes(q) || s.group.toLowerCase().includes(q) || s.url.toLowerCase().includes(q);
+  const byUrl = new Map(allSites().map((s) => [s.url, s]));
+  const favs = state.settings.siteFavorites.map((u) => byUrl.get(u)).filter(Boolean).filter(match);
+  const recents = state.settings.siteRecents.map((u) => byUrl.get(u)).filter(Boolean).filter(match);
+  let html = `<h2>Surf Fed sites</h2>
+    <div class="site-note">${allSites().length} sites. Every one opens in a new tab.</div>
+    <input class="site-search" id="site-search" type="text" placeholder="Search sites" value="${esc(sitesQuery)}" spellcheck="false" />`;
+  if (favs.length) html += `<div class="site-group">Favorites</div>` + favs.map(siteRow).join('');
+  if (recents.length && !q) html += `<div class="site-group">Recent</div>` + recents.map(siteRow).join('');
+  for (const group of window.SURF_SITES || []) {
+    const sites = group.sites.map((s) => ({ ...s, group: group.name })).filter(match);
+    if (!sites.length) continue;
+    html += `<div class="site-group">${esc(group.name)}</div>` + sites.map(siteRow).join('');
+  }
+  el.innerHTML = html;
+  const search = $('site-search');
+  search.oninput = () => {
+    sitesQuery = search.value;
+    const pos = search.selectionStart;
+    renderSites();
+    const again = $('site-search');
+    again.focus(); again.setSelectionRange(pos, pos);
+  };
+  el.querySelectorAll('[data-site-open]').forEach((b) => b.onclick = () => {
+    const url = b.dataset.siteOpen;
+    buddy.surfNew(url); // always a new tab, never replaces the current one
+    const recentsNext = [url, ...state.settings.siteRecents.filter((u) => u !== url)].slice(0, 12);
+    buddy.saveSettings({ siteRecents: recentsNext });
+    notice(b.dataset.siteName + ' opened in a new Surf Fed tab.');
+  });
+  el.querySelectorAll('[data-site-star]').forEach((b) => b.onclick = () => {
+    const url = b.dataset.siteStar;
+    const favsNext = state.settings.siteFavorites.includes(url)
+      ? state.settings.siteFavorites.filter((u) => u !== url)
+      : [...state.settings.siteFavorites, url];
+    buddy.saveSettings({ siteFavorites: favsNext });
+    state.settings.siteFavorites = favsNext;
+    renderSites();
+  });
+}
+$('sites-toggle').onclick = () => {
+  sitesOpen = !sitesOpen;
+  const bar = $('leftbar');
+  bar.classList.toggle('sites-open', sitesOpen);
+  if (sitesOpen) {
+    bar.hidden = false;
+    renderSites();
+    sidebarWidths();
+    const search = $('site-search'); if (search) search.focus();
+  } else {
+    bar.hidden = !state.settings.leftBar;
+    sidebarWidths(); syncSidebars();
+  }
+};
+
 let notesSaveTimer = null;
 function renderPoster() {
   const el = $('poster-list'); if (!el) return;

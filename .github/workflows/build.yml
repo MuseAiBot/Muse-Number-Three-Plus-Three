@@ -47,7 +47,7 @@ jobs:
       - name: Prove text to speech speaks (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: npx electron scripts/tts-smoke.js
+        run: node scripts/tts-smoke.js
       - name: Package app (unsigned)
         run: npx electron-builder --publish never
       - name: Checksums

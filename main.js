@@ -587,8 +587,71 @@ app.on('before-quit', () => {
   stopKeepAwake();
   globalShortcut.unregisterAll();
 });
+app.on('before-quit', () => { if (ttsProc) { try { ttsProc.kill(); } catch {} ttsProc = null; } });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); else if (win) win.show(); });
+
+
+// ---- Text to speech: Windows SAPI direct, not speechSynthesis --------------
+// CI proof Dec 18: Electron speechSynthesis listed 3 Microsoft voices on the
+// Windows build machine but synthesis-failed. SAPI itself synthesized fine
+// (the dictation gate uses it). So on Windows the app speaks through SAPI in
+// a PowerShell host process: text arrives on stdin as JSON lines, never in a
+// command line. Pause, resume, stop are stdin commands to the same host.
+let ttsProc = null;
+function ttsSend(obj) {
+  if (ttsProc && ttsProc.stdin.writable) ttsProc.stdin.write(JSON.stringify(obj) + '\n');
+}
+function startTtsHost() {
+  if (process.platform !== 'win32' || ttsProc) return ttsProc;
+  const script = [
+    'Add-Type -AssemblyName System.Speech',
+    '$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer',
+    '$synth.SetOutputToDefaultAudioDevice()',
+    'Register-ObjectEvent -InputObject $synth -EventName SpeakCompleted -Action { [Console]::Out.WriteLine("{\\"state\\":\\"done\\"}"); [Console]::Out.Flush() } | Out-Null',
+    '[Console]::Out.WriteLine("{\\"state\\":\\"ready\\"}"); [Console]::Out.Flush()',
+    'while (($line = [Console]::In.ReadLine()) -ne $null) {',
+    '  try { $cmd = $line | ConvertFrom-Json } catch { continue }',
+    '  switch ($cmd.action) {',
+    '    "speak" {',
+    '      $synth.SpeakAsyncCancelAll()',
+    '      if ($cmd.voice) { try { $synth.SelectVoice([string]$cmd.voice) } catch {} }',
+    '      if ($null -ne $cmd.rate) { $synth.Rate = [Math]::Max(-10, [Math]::Min(10, [int]$cmd.rate)) }',
+    '      if ($null -ne $cmd.volume) { $synth.Volume = [Math]::Max(0, [Math]::Min(100, [int]$cmd.volume)) }',
+    '      $synth.SpeakAsync([string]$cmd.text) | Out-Null',
+    '      [Console]::Out.WriteLine("{\\"state\\":\\"speaking\\"}"); [Console]::Out.Flush()',
+    '    }',
+    '    "pause" { $synth.Pause() }',
+    '    "resume" { $synth.Resume() }',
+    '    "stop" { $synth.SpeakAsyncCancelAll(); $synth.Resume() }',
+    '    "voices" {',
+    '      $names = @($synth.GetInstalledVoices() | ForEach-Object { $_.VoiceInfo.Name })',
+    '      [Console]::Out.WriteLine((@{state="voices"; voices=$names} | ConvertTo-Json -Compress)); [Console]::Out.Flush()',
+    '    }',
+    '  }',
+    '}',
+  ].join('\n');
+  ttsProc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+    { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+  let buf = '';
+  ttsProc.stdout.on('data', (d) => {
+    buf += d.toString();
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      try {
+        const msg = JSON.parse(line);
+        if (msg.state === 'voices' && ttsVoicesWaiter) { ttsVoicesWaiter(msg.voices || []); ttsVoicesWaiter = null; }
+        else if (win && !win.isDestroyed()) win.webContents.send('tts-state', msg.state);
+      } catch { /* host noise */ }
+    }
+  });
+  ttsProc.on('exit', () => { ttsProc = null; });
+  ttsProc.on('error', () => { ttsProc = null; });
+  return ttsProc;
+}
+let ttsVoicesWaiter = null;
 
 // ---- IPC (sender validated: app chrome only) --------------------------------
 function guard(event) { return win && event.sender === win.webContents; }
@@ -710,6 +773,31 @@ ipcMain.on('send-enter', (e) => {
 ipcMain.on('scroll', (e, dir) => {
   if (!guard(e)) return; const wc = activeWebContents(); if (!wc) return;
   wc.executeJavaScript(`window.scrollBy(0, ${dir > 0 ? 600 : -600})`).catch(() => {});
+});
+
+ipcMain.handle('tts-speak', (e, { text, voice, rate, volume } = {}) => {
+  if (!guard(e)) return { ok: false, error: 'blocked' };
+  if (process.platform !== 'win32') return { ok: false, error: 'not-windows' };
+  const clean = String(text || '').slice(0, 20000);
+  if (!clean.trim()) return { ok: false, error: 'nothing-to-read' };
+  if (!startTtsHost()) return { ok: false, error: 'sapi-host-failed' };
+  const sapiRate = Math.round(((Number(rate) || 1) - 1) * 5);
+  ttsSend({ action: 'speak', text: clean, voice: String(voice || ''), rate: sapiRate, volume: Math.round((Number(volume) ?? 1) * 100) });
+  return { ok: true, engine: 'windows-sapi' };
+});
+ipcMain.handle('tts-control', (e, action) => {
+  if (!guard(e)) return false;
+  if (['pause', 'resume', 'stop'].includes(action)) ttsSend({ action });
+  return true;
+});
+ipcMain.handle('tts-voices', async (e) => {
+  if (!guard(e) || process.platform !== 'win32') return [];
+  if (!startTtsHost()) return [];
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => { ttsVoicesWaiter = null; resolve([]); }, 5000);
+    ttsVoicesWaiter = (voices) => { clearTimeout(timer); resolve(voices); };
+    ttsSend({ action: 'voices' });
+  });
 });
 ipcMain.handle('read-target', async (e) => {
   if (!guard(e)) return '';

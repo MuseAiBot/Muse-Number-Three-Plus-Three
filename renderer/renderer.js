@@ -225,6 +225,26 @@ $('tabbar').addEventListener('wheel', (e) => {
 }, { passive: false });
 buddy.onNotice(notice);
 buddy.getState().then((s) => { if (s) render(s); });
+// Coming back to the window always re-renders from fresh state, so nothing
+// waits for a close-and-reopen to appear.
+let lastFocusRefresh = 0;
+function refreshFromMain() {
+  const now = Date.now();
+  if (now - lastFocusRefresh < 800) return;
+  lastFocusRefresh = now;
+  buddy.getState().then((s) => { if (s) render(s); }).catch(() => {});
+}
+window.addEventListener('focus', refreshFromMain);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshFromMain(); });
+// Tell him on launch when a newer version exists, so an older copy never
+// silently misses fixes. Notice only; nothing opens by itself.
+setTimeout(() => {
+  buddy.checkUpdate().then((r) => {
+    if (r && r.latest && r.version && r.latest !== r.version) {
+      notice('Version ' + r.latest + ' is out. You have ' + r.version + '. Settings, Check for updates, opens the release.');
+    }
+  }).catch(() => {});
+}, 4000);
 window.addEventListener('resize', () => {
   reportChromeHeight();
   if (openPanelName) buddy.panelOpen($('panel').offsetWidth);

@@ -1,0 +1,1193 @@
+{
+  "$schema": "./services.schema.json",
+  "version": 1,
+  "generated": "2026-12-17",
+  "count": 65,
+  "groups": [
+    "big-webmail",
+    "privacy",
+    "regional",
+    "disposable",
+    "business",
+    "isp",
+    "forwarding",
+    "custom"
+  ],
+  "services": [
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "group": "big-webmail",
+      "webmailUrl": "https://mail.google.com/",
+      "loginUrl": "https://accounts.google.com/",
+      "color": "#EA4335",
+      "initials": "GM",
+      "forwardingOnly": false,
+      "notes": "Google account; Workspace same entry",
+      "domains": [
+        "gmail.com",
+        "googlemail.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "outlook",
+      "name": "Outlook / Hotmail",
+      "group": "big-webmail",
+      "webmailUrl": "https://outlook.live.com/mail/",
+      "loginUrl": "https://login.live.com/",
+      "color": "#0078D4",
+      "initials": "OL",
+      "forwardingOnly": false,
+      "notes": "Microsoft account; Hotmail/Live/MSN same",
+      "domains": [
+        "outlook.com",
+        "hotmail.com",
+        "live.com",
+        "msn.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "yahoo",
+      "name": "Yahoo Mail",
+      "group": "big-webmail",
+      "webmailUrl": "https://mail.yahoo.com/",
+      "loginUrl": "https://login.yahoo.com/",
+      "color": "#6001D2",
+      "initials": "YH",
+      "forwardingOnly": false,
+      "notes": "Also hosts Cox/AT&T/Sky/Rogers migrated mail",
+      "domains": [
+        "yahoo.com",
+        "ymail.com",
+        "rocketmail.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "icloud",
+      "name": "iCloud Mail",
+      "group": "big-webmail",
+      "webmailUrl": "https://www.icloud.com/mail",
+      "loginUrl": "https://appleid.apple.com/",
+      "color": "#3693F3",
+      "initials": "iC",
+      "forwardingOnly": false,
+      "notes": "Apple Account; Hide My Email is separate forwarding entry",
+      "domains": [
+        "icloud.com",
+        "me.com",
+        "mac.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "aol",
+      "name": "AOL Mail",
+      "group": "big-webmail",
+      "webmailUrl": "https://mail.aol.com/",
+      "loginUrl": "https://login.aol.com/",
+      "color": "#3B5998",
+      "initials": "AO",
+      "forwardingOnly": false,
+      "notes": "Also migrated Verizon mail",
+      "domains": [
+        "aol.com",
+        "verizon.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "proton",
+      "name": "Proton Mail",
+      "group": "privacy",
+      "webmailUrl": "https://mail.proton.me/",
+      "loginUrl": "https://account.proton.me/login",
+      "color": "#6D4AFF",
+      "initials": "PR",
+      "forwardingOnly": false,
+      "notes": "E2E; webview solves Bridge-only IMAP",
+      "domains": [
+        "proton.me",
+        "pm.me",
+        "protonmail.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "tuta",
+      "name": "Tuta",
+      "group": "privacy",
+      "webmailUrl": "https://app.tuta.com/",
+      "loginUrl": "https://app.tuta.com/login",
+      "color": "#840000",
+      "initials": "TU",
+      "forwardingOnly": false,
+      "notes": "E2E, no IMAP; own webmail only",
+      "domains": [
+        "tuta.com",
+        "tutanota.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "fastmail",
+      "name": "Fastmail",
+      "group": "privacy",
+      "webmailUrl": "https://app.fastmail.com/",
+      "loginUrl": "https://app.fastmail.com/login",
+      "color": "#0067C5",
+      "initials": "FM",
+      "forwardingOnly": false,
+      "notes": "Paid; masked email built in",
+      "domains": [
+        "fastmail.com",
+        "fastmail.fm"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "zoho",
+      "name": "Zoho Mail",
+      "group": "business",
+      "webmailUrl": "https://mail.zoho.com/",
+      "loginUrl": "https://accounts.zoho.com/signin",
+      "color": "#E42527",
+      "initials": "ZO",
+      "forwardingOnly": false,
+      "notes": "Region DC may redirect (eu/in/au)",
+      "domains": [
+        "zohomail.com",
+        "zoho.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "gmx",
+      "name": "GMX Mail",
+      "group": "big-webmail",
+      "webmailUrl": "https://www.gmx.com/",
+      "loginUrl": "https://www.gmx.com/login",
+      "color": "#1C449B",
+      "initials": "GX",
+      "forwardingOnly": false,
+      "notes": "DE accounts may use gmx.net/login",
+      "domains": [
+        "gmx.com",
+        "gmx.net",
+        "gmx.de",
+        "gmx.us"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "web-de",
+      "name": "WEB.DE",
+      "group": "regional",
+      "webmailUrl": "https://webmail.web.de/",
+      "loginUrl": "https://webmail.web.de/",
+      "color": "#FFCC00",
+      "initials": "WD",
+      "forwardingOnly": false,
+      "notes": "Germany, United Internet",
+      "domains": [
+        "web.de"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "mail-com",
+      "name": "Mail.com",
+      "group": "big-webmail",
+      "webmailUrl": "https://www.mail.com/",
+      "loginUrl": "https://www.mail.com/login",
+      "color": "#004B8D",
+      "initials": "MC",
+      "forwardingOnly": false,
+      "notes": "200+ vanity domains",
+      "domains": [
+        "mail.com",
+        "email.com",
+        "usa.com",
+        "post.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "yandex",
+      "name": "Yandex Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.yandex.com/",
+      "loginUrl": "https://passport.yandex.com/auth?origin=mail",
+      "color": "#FC3F1D",
+      "initials": "YX",
+      "forwardingOnly": false,
+      "notes": "Russia/global; phone may be required",
+      "domains": [
+        "yandex.com",
+        "yandex.ru",
+        "ya.ru"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "mail-ru",
+      "name": "Mail.ru",
+      "group": "regional",
+      "webmailUrl": "https://e.mail.ru/",
+      "loginUrl": "https://e.mail.ru/login",
+      "color": "#005FF9",
+      "initials": "MR",
+      "forwardingOnly": false,
+      "notes": "VK; bk/inbox/list.ru same",
+      "domains": [
+        "mail.ru",
+        "bk.ru",
+        "inbox.ru",
+        "list.ru"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "qq",
+      "name": "QQ Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.qq.com/",
+      "loginUrl": "https://mail.qq.com/",
+      "color": "#12B7F5",
+      "initials": "QQ",
+      "forwardingOnly": false,
+      "notes": "Tencent, China; Foxmail same",
+      "domains": [
+        "qq.com",
+        "foxmail.com",
+        "vip.qq.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "netease-163",
+      "name": "163 Mail (NetEase)",
+      "group": "regional",
+      "webmailUrl": "https://mail.163.com/",
+      "loginUrl": "https://mail.163.com/",
+      "color": "#D81E06",
+      "initials": "163",
+      "forwardingOnly": false,
+      "notes": "126/yeah.net are sister entries via custom URL if needed",
+      "domains": [
+        "163.com",
+        "126.com",
+        "yeah.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "naver",
+      "name": "Naver Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.naver.com/",
+      "loginUrl": "https://nid.naver.com/nidlogin.login",
+      "color": "#03C75A",
+      "initials": "NV",
+      "forwardingOnly": false,
+      "notes": "South Korea",
+      "domains": [
+        "naver.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "daum",
+      "name": "Daum Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.daum.net/",
+      "loginUrl": "https://accounts.kakao.com/login",
+      "color": "#FFCD00",
+      "initials": "DM",
+      "forwardingOnly": false,
+      "notes": "Kakao account; Hanmail same",
+      "domains": [
+        "daum.net",
+        "hanmail.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "kakao",
+      "name": "Kakao Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.kakao.com/",
+      "loginUrl": "https://accounts.kakao.com/login",
+      "color": "#FEE500",
+      "initials": "KK",
+      "forwardingOnly": false,
+      "notes": "South Korea, Kakao account",
+      "domains": [
+        "kakao.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "rediff",
+      "name": "Rediffmail",
+      "group": "regional",
+      "webmailUrl": "https://mail.rediff.com/",
+      "loginUrl": "https://mail.rediff.com/cgi-bin/login.cgi",
+      "color": "#C1272D",
+      "initials": "RD",
+      "forwardingOnly": false,
+      "notes": "India",
+      "domains": [
+        "rediffmail.com",
+        "rediff.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "libero",
+      "name": "Libero Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.libero.it/",
+      "loginUrl": "https://login.libero.it/login",
+      "color": "#FF6600",
+      "initials": "LB",
+      "forwardingOnly": false,
+      "notes": "Italy; Virgilio sister brand",
+      "domains": [
+        "libero.it",
+        "virgilio.it",
+        "inwind.it"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "orange",
+      "name": "Orange Mail",
+      "group": "isp",
+      "webmailUrl": "https://mail.orange.fr/",
+      "loginUrl": "https://mail.orange.fr/",
+      "color": "#FF7900",
+      "initials": "OR",
+      "forwardingOnly": false,
+      "notes": "France ISP; wanadoo.fr legacy",
+      "domains": [
+        "orange.fr",
+        "wanadoo.fr"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "seznam",
+      "name": "Seznam Email",
+      "group": "regional",
+      "webmailUrl": "https://email.seznam.cz/",
+      "loginUrl": "https://email.seznam.cz/",
+      "color": "#CC0000",
+      "initials": "SZ",
+      "forwardingOnly": false,
+      "notes": "Czechia",
+      "domains": [
+        "seznam.cz",
+        "email.cz",
+        "post.cz"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "wp",
+      "name": "WP Poczta",
+      "group": "regional",
+      "webmailUrl": "https://poczta.wp.pl/",
+      "loginUrl": "https://poczta.wp.pl/",
+      "color": "#E30613",
+      "initials": "WP",
+      "forwardingOnly": false,
+      "notes": "Poland; o2.pl different servers, same group",
+      "domains": [
+        "wp.pl",
+        "o2.pl",
+        "tlen.pl"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "onet",
+      "name": "Onet Poczta",
+      "group": "regional",
+      "webmailUrl": "https://poczta.onet.pl/",
+      "loginUrl": "https://poczta.onet.pl/",
+      "color": "#FFCC00",
+      "initials": "ON",
+      "forwardingOnly": false,
+      "notes": "Poland",
+      "domains": [
+        "onet.pl",
+        "op.pl",
+        "vp.pl"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "interia",
+      "name": "Interia Poczta",
+      "group": "regional",
+      "webmailUrl": "https://poczta.interia.pl/",
+      "loginUrl": "https://poczta.interia.pl/",
+      "color": "#0066CC",
+      "initials": "IN",
+      "forwardingOnly": false,
+      "notes": "Poland",
+      "domains": [
+        "interia.pl",
+        "poczta.fm",
+        "int.pl"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "ukr-net",
+      "name": "Ukr.net",
+      "group": "regional",
+      "webmailUrl": "https://mail.ukr.net/",
+      "loginUrl": "https://mail.ukr.net/",
+      "color": "#0057B7",
+      "initials": "UK",
+      "forwardingOnly": false,
+      "notes": "Ukraine",
+      "domains": [
+        "ukr.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "abv",
+      "name": "ABV.bg",
+      "group": "regional",
+      "webmailUrl": "https://www.abv.bg/",
+      "loginUrl": "https://www.abv.bg/",
+      "color": "#E2001A",
+      "initials": "AB",
+      "forwardingOnly": false,
+      "notes": "Bulgaria; mail.bg/dir.bg group",
+      "domains": [
+        "abv.bg",
+        "mail.bg",
+        "dir.bg"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "freemail-hu",
+      "name": "Freemail.hu",
+      "group": "regional",
+      "webmailUrl": "https://www.freemail.hu/",
+      "loginUrl": "https://www.freemail.hu/",
+      "color": "#00843D",
+      "initials": "FH",
+      "forwardingOnly": false,
+      "notes": "Hungary; Citromail sister",
+      "domains": [
+        "freemail.hu",
+        "citromail.hu"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "sapo",
+      "name": "SAPO Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.sapo.pt/",
+      "loginUrl": "https://mail.sapo.pt/",
+      "color": "#00A651",
+      "initials": "SP",
+      "forwardingOnly": false,
+      "notes": "Portugal, MEO/Altice; free webmail-only",
+      "domains": [
+        "sapo.pt",
+        "meo.pt"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "terra",
+      "name": "Terra Mail",
+      "group": "regional",
+      "webmailUrl": "https://mail.terra.com.br/",
+      "loginUrl": "https://mail.terra.com.br/",
+      "color": "#FF6600",
+      "initials": "TR",
+      "forwardingOnly": false,
+      "notes": "Brazil; paid now, free deactivated 2024 per research",
+      "domains": [
+        "terra.com.br"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "uol",
+      "name": "UOL Mail",
+      "group": "regional",
+      "webmailUrl": "https://email.uol.com.br/",
+      "loginUrl": "https://email.uol.com.br/",
+      "color": "#FFCC00",
+      "initials": "UOL",
+      "forwardingOnly": false,
+      "notes": "Brazil; BOL sister brand",
+      "domains": [
+        "uol.com.br",
+        "bol.com.br"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "mailinator",
+      "name": "Mailinator",
+      "group": "disposable",
+      "webmailUrl": "https://www.mailinator.com/",
+      "loginUrl": "https://www.mailinator.com/",
+      "color": "#F26522",
+      "initials": "MN",
+      "forwardingOnly": false,
+      "notes": "Public disposable inbox, no account for public; label PUBLIC",
+      "domains": [
+        "mailinator.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "temp-mail",
+      "name": "Temp-Mail",
+      "group": "disposable",
+      "webmailUrl": "https://temp-mail.org/",
+      "loginUrl": "https://temp-mail.org/",
+      "color": "#2E7CF6",
+      "initials": "TM",
+      "forwardingOnly": false,
+      "notes": "Timed disposable, no signup; label PUBLIC/temporary",
+      "domains": [],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "guerrilla",
+      "name": "Guerrilla Mail",
+      "group": "disposable",
+      "webmailUrl": "https://www.guerrillamail.com/",
+      "loginUrl": "https://www.guerrillamail.com/",
+      "color": "#5B8C5A",
+      "initials": "GR",
+      "forwardingOnly": false,
+      "notes": "Disposable, can send; sharklasers/grr.la domains",
+      "domains": [
+        "guerrillamail.com",
+        "sharklasers.com",
+        "grr.la"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "yopmail",
+      "name": "YOPmail",
+      "group": "disposable",
+      "webmailUrl": "https://yopmail.com/",
+      "loginUrl": "https://yopmail.com/",
+      "color": "#8E44AD",
+      "initials": "YP",
+      "forwardingOnly": false,
+      "notes": "Public inbox, anyone knowing name can read; label PUBLIC",
+      "domains": [
+        "yopmail.com",
+        "yopmail.fr"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "hey",
+      "name": "HEY",
+      "group": "big-webmail",
+      "webmailUrl": "https://app.hey.com/",
+      "loginUrl": "https://app.hey.com/",
+      "color": "#5522CC",
+      "initials": "HEY",
+      "forwardingOnly": false,
+      "notes": "Paid, no IMAP; own webmail only",
+      "domains": [
+        "hey.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "mailfence",
+      "name": "Mailfence",
+      "group": "privacy",
+      "webmailUrl": "https://mailfence.com/",
+      "loginUrl": "https://mailfence.com/",
+      "color": "#2C3E50",
+      "initials": "MF",
+      "forwardingOnly": false,
+      "notes": "OpenPGP, Belgium",
+      "domains": [
+        "mailfence.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "posteo",
+      "name": "Posteo",
+      "group": "privacy",
+      "webmailUrl": "https://posteo.de/",
+      "loginUrl": "https://posteo.de/",
+      "color": "#7AB648",
+      "initials": "PO",
+      "forwardingOnly": false,
+      "notes": "Paid, no custom domain",
+      "domains": [
+        "posteo.de",
+        "posteo.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "startmail",
+      "name": "StartMail",
+      "group": "privacy",
+      "webmailUrl": "https://www.startmail.com/",
+      "loginUrl": "https://www.startmail.com/",
+      "color": "#00A9CE",
+      "initials": "SM",
+      "forwardingOnly": false,
+      "notes": "Paid, unlimited aliases",
+      "domains": [
+        "startmail.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "hushmail",
+      "name": "Hushmail",
+      "group": "privacy",
+      "webmailUrl": "https://www.hushmail.com/",
+      "loginUrl": "https://www.hushmail.com/",
+      "color": "#4A6FA5",
+      "initials": "HM",
+      "forwardingOnly": false,
+      "notes": "Paid, healthcare/legal focus",
+      "domains": [
+        "hushmail.com",
+        "hush.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "runbox",
+      "name": "Runbox",
+      "group": "privacy",
+      "webmailUrl": "https://runbox.com/",
+      "loginUrl": "https://runbox.com/",
+      "color": "#005A9C",
+      "initials": "RB",
+      "forwardingOnly": false,
+      "notes": "Paid, Norway",
+      "domains": [
+        "runbox.com",
+        "runbox.no"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "mailbox-org",
+      "name": "mailbox.org",
+      "group": "privacy",
+      "webmailUrl": "https://mailbox.org/",
+      "loginUrl": "https://login.mailbox.org/",
+      "color": "#E20074",
+      "initials": "MB",
+      "forwardingOnly": false,
+      "notes": "Paid, Germany, OX webmail",
+      "domains": [
+        "mailbox.org"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "disroot",
+      "name": "Disroot",
+      "group": "privacy",
+      "webmailUrl": "https://mail.disroot.org/",
+      "loginUrl": "https://mail.disroot.org/",
+      "color": "#222222",
+      "initials": "DR",
+      "forwardingOnly": false,
+      "notes": "Free community, approval signup",
+      "domains": [
+        "disroot.org"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "riseup",
+      "name": "Riseup",
+      "group": "privacy",
+      "webmailUrl": "https://mail.riseup.net/",
+      "loginUrl": "https://mail.riseup.net/",
+      "color": "#000000",
+      "initials": "RU",
+      "forwardingOnly": false,
+      "notes": "Invite-only activist collective",
+      "domains": [
+        "riseup.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "inbox-lv",
+      "name": "Inbox.lv",
+      "group": "regional",
+      "webmailUrl": "https://www.inbox.lv/",
+      "loginUrl": "https://www.inbox.lv/",
+      "color": "#0066B3",
+      "initials": "IL",
+      "forwardingOnly": false,
+      "notes": "Baltics; inbox.lt/eu, mail.ee group",
+      "domains": [
+        "inbox.lv",
+        "inbox.lt",
+        "inbox.eu",
+        "mail.ee"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "mailo",
+      "name": "Mailo",
+      "group": "regional",
+      "webmailUrl": "https://www.mailo.com/",
+      "loginUrl": "https://www.mailo.com/",
+      "color": "#E94E77",
+      "initials": "MO",
+      "forwardingOnly": false,
+      "notes": "France, ex-NetCourrier",
+      "domains": [
+        "mailo.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "lycos",
+      "name": "Lycos Mail",
+      "group": "big-webmail",
+      "webmailUrl": "https://mail.lycos.com/",
+      "loginUrl": "https://mail.lycos.com/",
+      "color": "#000000",
+      "initials": "LY",
+      "forwardingOnly": false,
+      "notes": "Legacy US; client access paid MailPlus",
+      "domains": [
+        "lycos.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "earthlink",
+      "name": "EarthLink",
+      "group": "isp",
+      "webmailUrl": "https://webmail.earthlink.net/",
+      "loginUrl": "https://webmail.earthlink.net/",
+      "color": "#FF6600",
+      "initials": "EL",
+      "forwardingOnly": false,
+      "notes": "US ISP; MindSpring legacy",
+      "domains": [
+        "earthlink.net",
+        "mindspring.com",
+        "peoplepc.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "juno",
+      "name": "Juno",
+      "group": "isp",
+      "webmailUrl": "https://webmail.juno.com/",
+      "loginUrl": "https://my.juno.com/start/login.do",
+      "color": "#003DA5",
+      "initials": "JU",
+      "forwardingOnly": false,
+      "notes": "Legacy US, United Online",
+      "domains": [
+        "juno.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "netzero",
+      "name": "NetZero",
+      "group": "isp",
+      "webmailUrl": "https://my.netzero.net/start/login.do",
+      "loginUrl": "https://my.netzero.net/start/login.do",
+      "color": "#009444",
+      "initials": "NZ",
+      "forwardingOnly": false,
+      "notes": "Legacy US, United Online; verify redirect at build QA",
+      "domains": [
+        "netzero.net",
+        "netzero.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "bt",
+      "name": "BT Mail",
+      "group": "isp",
+      "webmailUrl": "https://email.bt.com/mail",
+      "loginUrl": "https://www.bt.com/email",
+      "color": "#6400AA",
+      "initials": "BT",
+      "forwardingOnly": false,
+      "notes": "UK ISP",
+      "domains": [
+        "btinternet.com",
+        "btopenworld.com",
+        "talk21.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "sky",
+      "name": "Sky Mail",
+      "group": "isp",
+      "webmailUrl": "https://www.sky.com/mysky/email",
+      "loginUrl": "https://skyid.sky.com/signin/email",
+      "color": "#0072C6",
+      "initials": "SK",
+      "forwardingOnly": false,
+      "notes": "UK, Yahoo-hosted",
+      "domains": [
+        "sky.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "virgin",
+      "name": "Virgin Media Mail",
+      "group": "isp",
+      "webmailUrl": "https://mail2.virginmedia.com/",
+      "loginUrl": "https://mail2.virginmedia.com/",
+      "color": "#E10A0A",
+      "initials": "VM",
+      "forwardingOnly": false,
+      "notes": "UK; migrating to Junara paid successor per research",
+      "domains": [
+        "virginmedia.com",
+        "ntlworld.com",
+        "blueyonder.co.uk"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "talktalk",
+      "name": "TalkTalk Mail",
+      "group": "isp",
+      "webmailUrl": "https://apps.talktalk.co.uk/",
+      "loginUrl": "https://apps.talktalk.co.uk/",
+      "color": "#00B0B9",
+      "initials": "TT",
+      "forwardingOnly": false,
+      "notes": "UK ISP",
+      "domains": [
+        "talktalk.net",
+        "tiscali.co.uk"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "xfinity",
+      "name": "Comcast / Xfinity",
+      "group": "isp",
+      "webmailUrl": "https://connect.xfinity.com/",
+      "loginUrl": "https://login.xfinity.com/login",
+      "color": "#6138F5",
+      "initials": "XF",
+      "forwardingOnly": false,
+      "notes": "Migrating to Yahoo in phases thru 2026; moved accounts use mail.yahoo.com",
+      "domains": [
+        "comcast.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "att",
+      "name": "AT&T Mail",
+      "group": "isp",
+      "webmailUrl": "https://currently.att.yahoo.com/",
+      "loginUrl": "https://signin.att.com/",
+      "color": "#009FDB",
+      "initials": "ATT",
+      "forwardingOnly": false,
+      "notes": "Yahoo-hosted; SBCGlobal/BellSouth/Prodigy legacy",
+      "domains": [
+        "att.net",
+        "sbcglobal.net",
+        "bellsouth.net",
+        "prodigy.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "spectrum",
+      "name": "Spectrum Mail",
+      "group": "isp",
+      "webmailUrl": "https://webmail.spectrum.net/mail/auth",
+      "loginUrl": "https://webmail.spectrum.net/mail/auth",
+      "color": "#003057",
+      "initials": "SPEC",
+      "forwardingOnly": false,
+      "notes": "Charter/TWC/Road Runner/Bright House",
+      "domains": [
+        "spectrum.net",
+        "charter.net",
+        "twc.com",
+        "rr.com",
+        "roadrunner.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "cox",
+      "name": "Cox Mail (Yahoo)",
+      "group": "isp",
+      "webmailUrl": "https://mail.yahoo.com/",
+      "loginUrl": "https://login.yahoo.com/",
+      "color": "#000000",
+      "initials": "COX",
+      "forwardingOnly": false,
+      "notes": "Moved to Yahoo early 2025; sign in full @cox.net",
+      "domains": [
+        "cox.net"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "cloudflare-routing",
+      "name": "Cloudflare Email Routing",
+      "group": "forwarding",
+      "webmailUrl": "https://dash.cloudflare.com/",
+      "loginUrl": "https://dash.cloudflare.com/login",
+      "color": "#F38020",
+      "initials": "CF",
+      "forwardingOnly": true,
+      "notes": "FORWARDING ONLY no mailbox, no login-with-Cloudflare inbox; manage under domain > Email Routing",
+      "domains": [],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "simplelogin",
+      "name": "SimpleLogin",
+      "group": "forwarding",
+      "webmailUrl": "https://app.simplelogin.io/",
+      "loginUrl": "https://app.simplelogin.io/auth/login",
+      "color": "#B02A37",
+      "initials": "SL",
+      "forwardingOnly": true,
+      "notes": "Alias forwarding to real inbox; Proton-owned",
+      "domains": [],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "addy",
+      "name": "Addy.io",
+      "group": "forwarding",
+      "webmailUrl": "https://app.addy.io/",
+      "loginUrl": "https://app.addy.io/login",
+      "color": "#222222",
+      "initials": "AD",
+      "forwardingOnly": true,
+      "notes": "Alias forwarding, ex-AnonAddy",
+      "domains": [],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "duckduckgo",
+      "name": "DuckDuckGo Email Protection",
+      "group": "forwarding",
+      "webmailUrl": "https://duckduckgo.com/email",
+      "loginUrl": "https://duckduckgo.com/email",
+      "color": "#DE5833",
+      "initials": "DDG",
+      "forwardingOnly": true,
+      "notes": "@duck.com aliases forward; setup in Duck browser/extension",
+      "domains": [
+        "duck.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "firefox-relay",
+      "name": "Firefox Relay",
+      "group": "forwarding",
+      "webmailUrl": "https://relay.firefox.com/",
+      "loginUrl": "https://accounts.firefox.com/",
+      "color": "#FF7139",
+      "initials": "FFR",
+      "forwardingOnly": true,
+      "notes": "Mozilla masks forward to real inbox",
+      "domains": [
+        "mozmail.com"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "icloud-hide",
+      "name": "iCloud Hide My Email",
+      "group": "forwarding",
+      "webmailUrl": "https://www.icloud.com/settings/",
+      "loginUrl": "https://www.icloud.com/mail",
+      "color": "#3693F3",
+      "initials": "HME",
+      "forwardingOnly": true,
+      "notes": "iCloud+ aliases forward to iCloud Mail; manage in Apple/iCloud settings",
+      "domains": [],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "agentmail",
+      "name": "AgentMail (AI agents)",
+      "group": "ai-agents-botted",
+      "webmailUrl": "https://agentmail.to/",
+      "loginUrl": "https://agentmail.to/",
+      "color": "#2563eb",
+      "initials": "AM",
+      "forwardingOnly": false,
+      "notes": "BOTTED MAIL: inbox API built for AI agents, not human mail",
+      "domains": [
+        "agentmail.to"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "atomicmail",
+      "name": "Atomic Mail Agentic (AI agents)",
+      "group": "ai-agents-botted",
+      "webmailUrl": "https://atomicmail.ai/",
+      "loginUrl": "https://dashboard.atomicmail.ai/",
+      "color": "#16a34a",
+      "initials": "AT",
+      "forwardingOnly": false,
+      "notes": "BOTTED MAIL: agent self-signup inboxes @atomicmail.ai, not human mail",
+      "domains": [
+        "atomicmail.ai"
+      ],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "resend",
+      "name": "Resend (agent sending API)",
+      "group": "ai-agents-botted",
+      "webmailUrl": "https://resend.com/",
+      "loginUrl": "https://resend.com/login",
+      "color": "#111827",
+      "initials": "RS",
+      "forwardingOnly": false,
+      "notes": "BOTTED MAIL: transactional sending API for apps/agents, no human inbox",
+      "domains": [],
+      "status": "active",
+      "custom": false
+    },
+    {
+      "id": "mailgun",
+      "name": "Mailgun (agent sending API)",
+      "group": "ai-agents-botted",
+      "webmailUrl": "https://www.mailgun.com/",
+      "loginUrl": "https://login.mailgun.com/",
+      "color": "#c3002f",
+      "initials": "MG",
+      "forwardingOnly": false,
+      "notes": "BOTTED MAIL: sending/receiving API for apps/agents, no human inbox",
+      "domains": [],
+      "status": "active",
+      "custom": false
+    }
+  ],
+  "customServiceTemplate": {
+    "id": "custom-<slug>",
+    "name": "<user name>",
+    "group": "custom",
+    "webmailUrl": "https://<user-entered>",
+    "loginUrl": "https://<user-entered or same>",
+    "color": "#888888",
+    "initials": "<1-4 chars>",
+    "forwardingOnly": false,
+    "notes": "User-added by URL; any service allowed",
+    "domains": [],
+    "status": "custom",
+    "custom": true
+  }
+}

@@ -66,6 +66,13 @@ issues, they get written here so the next build fixes the right thing.
 - Also added on his report: visible Back, Reload Muse, and Muse home on the Muse side; Ctrl+R/F5 reload the exact instance; All Muses reloads the three showing.
 - Proof: tests 14/14 including exact auth.meta.com bootstrap regression, Windows run 49821641424 every step green including dictation gate, release v1.6.2 read back, Setup 162,653,052 SHA 502e40d2, Portable 162,406,828 SHA 04c9e081. First login-only build 49821122931 was superseded before release by the reload-controls build.
 
+## v1.9.1 show-refresh hardening
+
+- His report Dec 17: older version needed close-and-reopen for things to show; asked whether already fixed.
+- Known older causes already fixed: panels under page view (v1.2.0), startup layout throw (v1.6.1), blank Muse login with no reload (v1.6.2).
+- Added anyway: refreshChrome on show/focus/restore/maximize/second-instance, slot load/fail refresh, renderer focus/visibility re-render, launch update notice.
+- Proof: recorded after build.
+
 ## v1.9.0 Keep Muses Awake
 
 - His order Dec 17: stepping away idles the Muses almost immediately; browser should keep them awake or longer from idling.

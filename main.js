@@ -153,6 +153,9 @@ function statePayload() {
   };
 }
 function pushState() { send('state', statePayload()); persistSoon(); }
+// Anything that should show must show without closing and reopening the app.
+// Every return to the window re-runs layout and re-pushes full state.
+function refreshChrome() { if (win && !win.isDestroyed()) { layout(); pushState(); } }
 
 // ---- Link routing: the Surf Fed rule -------------------------------------
 function attachRouting(webContents, role) {
@@ -511,6 +514,8 @@ function createWindow() {
     });
     addView(view);
     attachRouting(view.webContents, 'muse-slot');
+    view.webContents.on('did-finish-load', refreshChrome);
+    view.webContents.on('did-fail-load', refreshChrome);
     view.webContents.loadURL(MUSE_URL);
     return view;
   });
@@ -520,6 +525,11 @@ function createWindow() {
   if (mode === 'social') ensureSocialView();
   layout();
   win.on('resize', () => { layout(); persistSoon(); });
+  win.on('show', refreshChrome);
+  win.on('focus', refreshChrome);
+  win.on('restore', refreshChrome);
+  win.on('maximize', refreshChrome);
+  win.on('unmaximize', refreshChrome);
   win.on('move', persistSoon);
   win.on('close', (e) => {
     if (settings.minimizeToTray && !app.isQuitting) { e.preventDefault(); win.hide(); }
@@ -555,7 +565,7 @@ function setupTray() {
     tray.on('click', () => { win.isVisible() ? win.hide() : (win.show(), win.focus()); });
   } catch (e) { logLine('tray failed: ' + e.message); }
 }
-app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+app.on('second-instance', () => { if (win) { win.show(); win.focus(); refreshChrome(); } });
 app.whenReady().then(createWindow);
 app.on('before-quit', () => {
   app.isQuitting = true;

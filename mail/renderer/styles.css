@@ -96,3 +96,13 @@ body{display:flex;flex-direction:column}
 .placeholderTitle{font-size:20px;font-weight:900;color:#e8ecf8}
 @media(max-width:1150px){.tags{display:none}.brand{font-size:21px}}
 @media(max-width:820px){#rail{width:190px;flex-basis:190px}}
+
+/* Inside 3+3: compact, no duplicate billboard */
+#topbar{padding:6px 12px;gap:10px;min-height:46px}
+.brand{font-size:22px}
+.tags{display:none}
+#modes button{padding:6px 12px;border-radius:9px}
+#bottedToggle,#darkToggle{padding:6px 10px}
+#rail{width:248px}
+#search{padding:8px 10px}
+.pane-head{min-height:42px}

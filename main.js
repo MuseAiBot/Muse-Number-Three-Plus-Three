@@ -37,7 +37,7 @@ const SLOTS = [
 ];
 const ALL_SLOT = SLOTS.length; // last tab: all Muses, three at a time
 const SURF_PARTITION = 'persist:surffed';
-const TOP_H = 44;
+const TOP_H = 52;
 let BOTTOM_H = 96;
 
 // Preserve Desktop Buddy logins: if the old userData folder exists, keep

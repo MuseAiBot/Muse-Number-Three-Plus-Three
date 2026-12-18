@@ -183,7 +183,7 @@ test('keep muses awake defaults and voice', () => {
 });
 
 test('mail mode and swappable mode tabs', () => {
-  assert.deepEqual(sanitize({}).modeOrder, ['muse', 'surf', 'social', 'mail']);
+  assert.deepEqual(sanitize({}).modeOrder, ['muse', 'surf', 'mail', 'social']);
   assert.deepEqual(sanitize({ modeOrder: ['mail', 'muse', 'mail', 'junk'] }).modeOrder, ['mail', 'muse', 'surf', 'social']);
   assert.equal(sanitize({ mode: 'mail' }).mode, 'mail');
   assert.deepEqual(parseCommand('check mail'), { type: 'mode', mode: 'mail' });

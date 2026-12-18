@@ -204,3 +204,27 @@ body.fx-off *,body.fx-off *::before,body.fx-off *::after{animation:none!importan
 .mode{cursor:grab}.mode:active{cursor:grabbing}
 .mode.drag-over{outline:2px dashed var(--c3);outline-offset:-2px}
 #mode-mail.is-active{background:linear-gradient(90deg,var(--c2),var(--c6));color:var(--on-accent)}
+
+/* v2.0.1 clean chrome: one line, no wrapping, mode tabs are the hero */
+#topbar{height:52px;gap:8px;padding:6px 12px;flex-wrap:nowrap;overflow:hidden}
+#topbar button{white-space:nowrap;flex:0 0 auto;border-radius:10px;padding:7px 10px;font-size:13px}
+.brand{font-size:22px;flex:0 0 auto}
+.mode-switch{gap:4px;border:0;overflow:visible;background:rgba(0,0,0,.28);padding:4px;border-radius:14px}
+.mode{border-radius:10px!important;padding:8px 18px!important;font-size:15px!important;font-weight:800;letter-spacing:.01em;color:var(--muted)}
+.mode:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.mode.is-active{color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#mode-muse.is-active{background:linear-gradient(90deg,var(--c1),var(--c2))}
+#mode-surf.is-active{background:linear-gradient(90deg,var(--c3),var(--c4))}
+#mode-social.is-active{background:linear-gradient(90deg,var(--c5),var(--c1))}
+#mode-mail.is-active{background:linear-gradient(90deg,var(--c2),var(--c6))}
+#muse-tools{display:flex;gap:4px}
+#muse-tools button{width:36px;padding:7px 0!important;font-size:16px!important}
+#panel-downloads,#panel-library,#panel-settings{width:36px;padding:7px 0!important;font-size:15px!important}
+#bottombar{padding:6px 10px 8px}
+#voice-row,#tts-row{gap:6px}
+#tabbar{margin-top:6px}
+.tab{padding:9px 10px;font-size:14px}
+
+.mode-slide{width:26px;padding:8px 0!important;font-size:18px!important;color:var(--muted);background:transparent;border-radius:10px!important}
+.mode-slide:hover:not(:disabled){color:var(--text);background:rgba(255,255,255,.1)}
+.mode-slide:disabled{opacity:.25;cursor:default}

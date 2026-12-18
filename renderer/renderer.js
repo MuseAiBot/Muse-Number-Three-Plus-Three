@@ -82,22 +82,40 @@ function reportChromeHeight() {
 }
 $('chrome-toggle').onclick = () => {
   const hidden = document.body.classList.toggle('bars-hidden');
-  $('chrome-toggle').textContent = hidden ? 'Slide bars up' : 'Slide bars down';
+  $('chrome-toggle').textContent = hidden ? 'Bars up' : 'Bars';
   reportChromeHeight();
   if (!hidden) notice('Bars back. Click Slide bars down for a fuller browser.');
 };
 
 const MODE_LABELS = { muse: 'Muse', surf: 'Surf Fed', social: 'Social', mail: 'Mail' };
 let modeSwitchSignature = '';
+let modeWindowStart = 0;
 function buildModeSwitch(s) {
-  const order = (s.settings.modeOrder || ['muse', 'surf', 'social', 'mail'])
+  const order = (s.settings.modeOrder || ['muse', 'surf', 'mail', 'social'])
     .filter((m) => MODE_LABELS[m]);
-  const signature = order.join(',') + '|' + s.mode + '|' + (s.mailUnread || 0);
+  // Only three mode tabs show at a time; slide to reveal the fourth.
+  const activeIndex = order.indexOf(s.mode);
+  if (activeIndex >= 0 && (activeIndex < modeWindowStart || activeIndex > modeWindowStart + 2)) {
+    modeWindowStart = Math.min(activeIndex, order.length - 3);
+  }
+  modeWindowStart = Math.max(0, Math.min(modeWindowStart, Math.max(0, order.length - 3)));
+  const signature = order.join(',') + '|' + s.mode + '|' + (s.mailUnread || 0) + '|' + modeWindowStart;
   if (signature === modeSwitchSignature) return;
   modeSwitchSignature = signature;
   const box = $('mode-switch');
   box.innerHTML = '';
-  order.forEach((m) => {
+  const slide = (delta) => {
+    modeWindowStart = Math.max(0, Math.min(modeWindowStart + delta, order.length - 3));
+    modeSwitchSignature = '';
+    buildModeSwitch(state);
+  };
+  const prev = document.createElement('button');
+  prev.type = 'button'; prev.className = 'mode-slide'; prev.textContent = '\u2039';
+  prev.title = 'Slide mode tabs left';
+  prev.disabled = modeWindowStart === 0;
+  prev.onclick = () => slide(-1);
+  box.appendChild(prev);
+  order.slice(modeWindowStart, modeWindowStart + 3).forEach((m) => {
     const b = document.createElement('button');
     b.id = 'mode-' + m;
     b.type = 'button';
@@ -122,6 +140,13 @@ function buildModeSwitch(s) {
     };
     box.appendChild(b);
   });
+  const next = document.createElement('button');
+  next.type = 'button'; next.className = 'mode-slide'; next.textContent = '\u203a';
+  next.title = 'Slide mode tabs right: ' + order.slice(modeWindowStart + 3).map((x) => MODE_LABELS[x]).join(', ');
+  next.disabled = modeWindowStart >= order.length - 3;
+  next.onclick = () => slide(1);
+  box.appendChild(next);
+  box.onwheel = (e) => { e.preventDefault(); slide(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1); };
 }
 
 function render(s) {
@@ -131,7 +156,7 @@ function render(s) {
   const awakeBtn = $('awake-toggle');
   if (awakeBtn) {
     const on = s.settings.keepAwake !== false;
-    awakeBtn.textContent = on ? 'Awake ON' : 'Awake OFF';
+    awakeBtn.textContent = on ? '\u2600 Awake' : '\u263e Asleep';
     awakeBtn.classList.toggle('is-on', on);
     awakeBtn.title = on
       ? 'Keep Muses Awake is ON: Muse pages are not throttled, Windows cannot suspend the app, and a tiny presence pulse runs every 20 seconds. Click to turn off.'
@@ -140,8 +165,8 @@ function render(s) {
   buildModeSwitch(s);
   $('surf-tools').hidden = s.mode !== 'surf';
   $('muse-tools').hidden = s.mode === 'surf';
-  $('muse-reload').textContent = s.mode === 'social' ? '\u21bb Reload Social' : s.mode === 'mail' ? '\u21bb Reload Mail' : '\u21bb Reload Muse';
-  $('muse-home').textContent = s.mode === 'social' ? '\u2302 Social home' : s.mode === 'mail' ? '\u2302 Mail home' : '\u2302 Muse home';
+  $('muse-reload').textContent = '\u21bb';
+  $('muse-home').textContent = '\u2302';
   $('ad-stats').textContent = s.settings.adBlock ? `${s.adStats.blocked} blocked` : '';
   const bar = $('tabbar'); bar.innerHTML = '';
   if (s.mode === 'muse') {
@@ -577,7 +602,7 @@ const PALETTE_COMMANDS = [
   ['Muse home', () => buddy.pageNav('home')],
   ['Next theme', () => nextTheme()],
   ['Switch to Mail', () => buddy.setMode('mail')],
-  ['Reset mode tab order', () => buddy.saveSettings({ modeOrder: ['muse', 'surf', 'social', 'mail'] })],
+  ['Reset mode tab order', () => buddy.saveSettings({ modeOrder: ['muse', 'surf', 'mail', 'social'] })],
   ['Keep Muses Awake on', () => buddy.saveSettings({ keepAwake: true })],
   ['Keep Muses Awake off', () => buddy.saveSettings({ keepAwake: false })],
   ...THEMES.map(([id, name]) => ['Theme ' + name, () => setTheme(id, true)]),

@@ -58,7 +58,7 @@ jobs:
           files=(); for f in *.exe *.dmg *.AppImage; do [ -e "$f" ] && files+=("$f"); done; [ "${#files[@]}" -gt 0 ] || { echo 'No installer produced'; exit 1; }; if command -v sha256sum >/dev/null; then sha256sum "${files[@]}" > SHA256SUMS.txt;
           else shasum -a 256 "${files[@]}" > SHA256SUMS.txt; fi
           cat SHA256SUMS.txt || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: muse-number-three-plus-three-${{ matrix.os }}
           path: |

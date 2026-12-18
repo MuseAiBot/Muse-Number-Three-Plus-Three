@@ -78,7 +78,7 @@ issues, they get written here so the next build fixes the right thing.
 - His report Dec 17: older version needed close-and-reopen for things to show; asked whether already fixed.
 - Known older causes already fixed: panels under page view (v1.2.0), startup layout throw (v1.6.1), blank Muse login with no reload (v1.6.2).
 - Added anyway: refreshChrome on show/focus/restore/maximize/second-instance, slot load/fail refresh, renderer focus/visibility re-render, launch update notice.
-- Proof: recorded after build.
+- Proof: run 50210960448 green every step incl dictation gate, artifact 17188917006, release v1.9.1 read back, Setup 162,676,244 SHA c7bd3f26, Portable 162,430,029 SHA 071c72a5.
 
 ## v1.9.0 Keep Muses Awake
 

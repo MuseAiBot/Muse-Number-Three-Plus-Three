@@ -71,7 +71,7 @@ issues, they get written here so the next build fixes the right thing.
 - His verdict Dec 17: UI terrible. Mail after Surf Fed. Slideable, only 3 showing at a time.
 - Top bar one line nowrap, icon tools, compact mail chrome, default Muse/Surf Fed/Mail/Social, 3-tab slide window arrows+wheel, drag swap kept.
 - Screenshot verified: Muse, Surf Fed, Mail showing, Social behind slide arrow.
-- Proof: recorded after build.
+- Proof: run 50213124304 green every step incl dictation gate, tests 37/37, release v2.0.1 read back, Setup 163,469,200 SHA a320465a, Portable 163,222,973 SHA db81d034.
 
 ## v2.0.0 Mail mode + swappable mode tabs
 

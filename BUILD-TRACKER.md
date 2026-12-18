@@ -78,7 +78,7 @@ issues, they get written here so the next build fixes the right thing.
 - His order Dec 17: Muse/Surf Fed/Social tabs swappable, new tab says Mail, and it is the MuseAi-Mail application he built.
 - Vendored MuseAi-Mail desktop (renderer, libs, catalog, icons) as mail/ module; mail chrome view inside main window, account panes layered above, separate museai-mail-settings.json, partitions persist:museai-mail:<id>, external links to Surf Fed, unread badge on Mail tab and tray.
 - Mode order setting, drag to swap, saved; voice check mail.
-- Proof: recorded after build.
+- Proof: run 50211684893 green every step incl dictation gate, tests 37/37, release v2.0.0 read back, Setup 163,468,475 SHA 702275e3, Portable 163,222,245 SHA 2735389b. Superseded same night by v2.0.1 clean UI.
 
 ## v1.9.1 show-refresh hardening
 

@@ -11,7 +11,24 @@ const AUTH_HOSTS = new Set([
   'auth.meta.com', 'accounts.meta.com', 'login.meta.com',
   'accountscenter.facebook.com', 'accountscenter.instagram.com',
 ]);
-const AUTH_PATHS = [/\/oauth2?\//i, /\/openid/i, /\/authorize(\?|$)/i, /\/connect\/authorize/i];
+// Connector connect flows leave muse.ai for the provider's own OAuth
+// page: github.com/login/oauth/authorize, discord.com/oauth2/authorize,
+// slack.com/oauth/v2/authorize, accounts.spotify.com/authorize, and so
+// on. Those must complete in the Muse instance that started the connect,
+// never in Surf Fed's separate session. Recognized by auth-shaped host
+// or path, but only when the navigation starts inside a Muse slot.
+const CONNECT_PATHS = [
+  /\/oauth2?(\/|$)/i, /\/openid/i, /\/authorize(\/|\?|$)/i,
+  /\/connect(\/|$)/i, /\/sso(\/|$)/i, /\/saml/i,
+  /\/signin/i, /\/sign-in/i, /\/login(\/|$)/i, /\/auth(\/|$)/i,
+];
+function isConnectUrl(url) {
+  let u;
+  try { u = new URL(url); } catch { return false; }
+  const h = u.hostname.toLowerCase();
+  if (isAuthUrl(url)) return true;
+  return CONNECT_PATHS.some((re) => re.test(u.pathname));
+}
 function hostOf(url) { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } }
 function isMuseUrl(url) { const h = hostOf(url); return h === 'muse.ai' || h.endsWith('.muse.ai'); }
 function isAuthUrl(url) {
@@ -39,14 +56,16 @@ function mailtoTab(url) {
 }
 // disposition: from setWindowOpenHandler details. Real auth popups arrive
 // as new-window with size features; target=_blank links arrive as tabs.
-function classifyWindowOpen(url, disposition) {
+function classifyWindowOpen(url, disposition, role) {
   let scheme = '';
   try { scheme = new URL(url).protocol; } catch { return { action: 'block', reason: 'Unreadable link.' }; }
   if (scheme === 'about:') return { action: 'auth-popup' };
   if (scheme === 'mailto:') return mailtoTab(url);
   if (scheme !== 'http:' && scheme !== 'https:') return { action: 'block', reason: `Kept inside the app. That link tried to open another program (${scheme}), so it was stopped.` };
   if (isAuthUrl(url)) return { action: 'auth-popup' };
-  if (isMuseUrl(url)) return { action: 'surf-tab', url };
+  // From inside a Muse instance, connect flows and muse.ai links stay
+  // in that instance's session. From anywhere else they are Surf Fed tabs.
+  if (role === 'muse-slot' && (isMuseUrl(url) || isConnectUrl(url))) return { action: 'auth-popup' };
   return { action: 'surf-tab', url };
 }
 // Same-window navigation inside a Muse slot.
@@ -56,7 +75,7 @@ function classifySlotNavigation(url) {
   if (scheme === 'mailto:') return mailtoTab(url);
   if (scheme === 'about:') return { action: 'allow' };
   if (scheme !== 'http:' && scheme !== 'https:') return { action: 'block' };
-  if (isMuseUrl(url) || isAuthUrl(url)) return { action: 'allow' };
+  if (isMuseUrl(url) || isAuthUrl(url) || isConnectUrl(url)) return { action: 'allow' };
   return { action: 'surf-tab', url };
 }
 const DANGEROUS_EXT = /\.(exe|msi|bat|cmd|ps1|scr|com|jar|vbs|jse|js|reg|dll|hta|lnk|iso|msix|cpl|wsf|pif|gadget|msp|scf|shb|vb|vbe|wsc|wsh)$/i;
@@ -79,4 +98,4 @@ function uniqueDownloadName(name, exists) {
   }
   return clean + ' (' + Date.now() + ')';
 }
-module.exports = { classifyWindowOpen, classifySlotNavigation, isAuthUrl, isMuseUrl, isDangerousDownload, uniqueDownloadName };
+module.exports = { classifyWindowOpen, classifySlotNavigation, isAuthUrl, isConnectUrl, isMuseUrl, isDangerousDownload, uniqueDownloadName };

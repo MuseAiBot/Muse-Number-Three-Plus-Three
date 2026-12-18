@@ -170,7 +170,7 @@ function refreshChrome() { if (win && !win.isDestroyed()) { layout(); pushState(
 // ---- Link routing: the Surf Fed rule -------------------------------------
 function attachRouting(webContents, role) {
   webContents.setWindowOpenHandler((details) => {
-    const decision = classifyWindowOpen(details.url, details.disposition);
+    const decision = classifyWindowOpen(details.url, details.disposition, role);
     if (decision.action === 'auth-popup') {
       // Allow, preserving window.opener and POST body. No partition set:
       // the popup inherits the opener session, which is the correct one.

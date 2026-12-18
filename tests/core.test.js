@@ -117,7 +117,16 @@ test('authenticator totp matches RFC 4226 vector', () => {
 test('v1.6.1 audit regressions', () => {
   assert.doesNotThrow(() => classifyWindowOpen('mailto:%'));
   assert.equal(classifyWindowOpen('https://evil.example/oauth/authorize', 'new-window').action, 'surf-tab');
-  assert.equal(classifySlotNavigation('https://evil.example/oauth/authorize').action, 'surf-tab');
+  // From inside a Muse slot, a connect flow stays in that instance.
+  assert.equal(classifyWindowOpen('https://github.com/login/oauth/authorize?client_id=x', 'new-window', 'muse-slot').action, 'auth-popup');
+  assert.equal(classifyWindowOpen('https://discord.com/oauth2/authorize?client_id=x', 'foreground-tab', 'muse-slot').action, 'auth-popup');
+  assert.equal(classifyWindowOpen('https://muse.ai/connectors/connect/github', 'foreground-tab', 'muse-slot').action, 'auth-popup');
+  assert.equal(classifyWindowOpen('https://muse.ai/connectors/connect/github', 'foreground-tab', 'surf-tab').action, 'surf-tab');
+  assert.equal(classifyWindowOpen('https://example.com/article', 'foreground-tab', 'muse-slot').action, 'surf-tab');
+  assert.equal(classifySlotNavigation('https://github.com/login/oauth/authorize').action, 'allow');
+  assert.equal(classifySlotNavigation('https://slack.com/oauth/v2/authorize').action, 'allow');
+  assert.equal(classifySlotNavigation('https://accounts.spotify.com/authorize').action, 'allow');
+  assert.equal(classifySlotNavigation('https://example.com/article').action, 'surf-tab');
   assert.equal(classifyWindowOpen('https://accounts.google.com/o/oauth2/auth', 'new-window').action, 'auth-popup');
   assert.throws(() => totp(''));
   assert.throws(() => totp('GEZDGNBV'));

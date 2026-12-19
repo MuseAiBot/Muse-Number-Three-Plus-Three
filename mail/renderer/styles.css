@@ -106,3 +106,16 @@ body{display:flex;flex-direction:column}
 #rail{width:248px}
 #search{padding:8px 10px}
 .pane-head{min-height:42px}
+
+/* Calm serious pass inside 3+3: monochrome, hairlines, one accent. */
+:root{--g1:#12151a;--g2:#12151a;--g3:#232830;--g4:#232830;--accent:#2dd4bf}
+body{background:#0e1013!important;color:#e8eaed}
+#topbar{background:#12151a!important;animation:none!important;border-bottom:1px solid #262b33}
+#rail{background:#12151a!important;animation:none!important;border-right:1px solid #262b33}
+#modes button,#darkToggle,#bottedToggle,.band button{background:#1a1e25!important;color:#e8eaed!important;border:1px solid #262b33!important;box-shadow:none!important}
+#modes button.on,#darkToggle.on{background:#232830!important;box-shadow:inset 0 -2px 0 #2dd4bf!important}
+#bottedToggle.on{background:#232830!important;color:#f5c66b!important;box-shadow:inset 0 -2px 0 #f5c66b!important}
+.humanBanner,.bottedBanner{background:#15181e!important;border:1px solid #262b33!important;color:#e8eaed!important;font-weight:600}
+.band{background:#15181e!important;border-color:#262b33!important}
+.account,.service,.acct{background:#15181e!important;border-color:#262b33!important;box-shadow:none!important}
+button{box-shadow:none!important}

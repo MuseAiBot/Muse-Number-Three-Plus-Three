@@ -241,3 +241,39 @@ body.fx-off *,body.fx-off *::before,body.fx-off *::after{animation:none!importan
 .tab .pin { cursor: pointer; opacity: .75; font-size: 11px; }
 .tab .pin:hover { opacity: 1; }
 .tab.is-pinned { border-style: solid; }
+
+/* v2.4.0 calm serious pass: monochrome chrome, one accent, real icons.
+   Themes now tint only the accent, never flood the whole UI. */
+:root { --calm-bg:#0e1013; --calm-bar:#12151a; --calm-panel:#15181e; --calm-line:#262b33; --calm-text:#e8eaed; --calm-muted:#9aa3ad; --calm-btn:#1a1e25; --calm-btn-hover:#22272f; }
+body { background:var(--calm-bg) !important; color:var(--calm-text); font-family:"Segoe UI",system-ui,sans-serif; letter-spacing:.01em; }
+#topbar,#bottombar { background:var(--calm-bar) !important; background-image:none !important; border-color:var(--calm-line) !important; box-shadow:none !important; animation:none !important; }
+#topbar { border-bottom:1px solid var(--calm-line); }
+#bottombar { border-top:1px solid var(--calm-line); }
+.brand { background:none !important; -webkit-text-fill-color:var(--calm-text) !important; color:var(--calm-text) !important; font-weight:700; letter-spacing:.04em; animation:none !important; }
+.brand .plus { color:var(--c1); -webkit-text-fill-color:var(--c1) !important; }
+button { background:var(--calm-btn) !important; background-image:none !important; color:var(--calm-text) !important; border:1px solid var(--calm-line) !important; border-radius:8px; box-shadow:none !important; animation:none !important; font-weight:500; }
+button:hover { background:var(--calm-btn-hover) !important; transform:none !important; }
+.mode { display:inline-flex; align-items:center; gap:7px; padding:7px 14px; color:var(--calm-muted) !important; background:transparent !important; border-color:transparent !important; font-weight:600; }
+.mode:hover { color:var(--calm-text) !important; background:var(--calm-btn) !important; }
+.mode.is-active { color:#fff !important; background:#232830 !important; border-color:var(--calm-line) !important; box-shadow:inset 0 -2px 0 var(--c1) !important; }
+.mode-icon { display:inline-flex; width:16px; height:16px; }
+.mode-icon svg { width:16px; height:16px; }
+.mode.is-active .mode-icon { color:var(--c1); }
+.mode-slide { background:transparent !important; border-color:transparent !important; color:var(--calm-muted) !important; }
+#sites-toggle,#awake-toggle,#theme-cycle { background:var(--calm-btn) !important; color:var(--calm-text) !important; }
+input,select,textarea { background:#0b0d10 !important; color:var(--calm-text) !important; border:1px solid var(--calm-line) !important; border-radius:8px; box-shadow:none !important; }
+input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; outline:none; }
+.tab { background:transparent !important; background-image:none !important; color:var(--calm-muted) !important; border:1px solid transparent !important; border-radius:8px; display:inline-flex; align-items:center; gap:8px; justify-content:center; animation:none !important; font-weight:500; }
+.tab:hover { background:var(--calm-btn) !important; color:var(--calm-text) !important; }
+.tab.is-active { background:#232830 !important; color:#fff !important; border-color:var(--calm-line) !important; box-shadow:inset 0 -2px 0 var(--c1) !important; }
+.muse-badge { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; border:1px solid var(--calm-line); background:#0b0d10; color:var(--calm-muted); font-size:11px; font-weight:700; flex:0 0 20px; }
+.tab.is-active .muse-badge { border-color:var(--c1); color:var(--c1); }
+.favicon { width:15px; height:15px; border-radius:3px; flex:0 0 15px; object-fit:contain; }
+.site-open { display:flex; align-items:center; gap:9px; text-align:left; }
+#mic,#send { background:var(--c1) !important; color:#0b0d10 !important; border-color:transparent !important; font-weight:700; }
+#insert,#read { background:var(--calm-btn) !important; }
+#leftbar,#rightbar,#panel { background:var(--calm-panel) !important; background-image:none !important; border-color:var(--calm-line) !important; box-shadow:none !important; }
+#leftbar h2,#rightbar h2,#panel h2 { color:var(--calm-text) !important; letter-spacing:.06em; text-transform:uppercase; font-size:12px; }
+.site-group { color:var(--calm-muted) !important; letter-spacing:.08em; text-transform:uppercase; font-size:11px; }
+::-webkit-scrollbar-thumb { background:#2c333d !important; }
+#notice { background:#1c2129 !important; color:var(--calm-text) !important; border:1px solid var(--calm-line); }

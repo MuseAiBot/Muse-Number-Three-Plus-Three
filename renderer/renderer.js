@@ -87,6 +87,22 @@ $('chrome-toggle').onclick = () => {
   if (!hidden) notice('Bars back. Click Slide bars down for a fuller browser.');
 };
 
+
+const MODE_ICONS = {
+  muse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r="1" fill="currentColor"/><circle cx="15" cy="13.5" r="1" fill="currentColor"/></svg>',
+  surf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>',
+  gitfed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7M18 10.5c0 4-5 3.5-8.5 5"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  social: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 5.2a3.5 3.5 0 0 1 0 6.3M18.5 15.4c1.7.7 2.7 2.2 3.1 4.6"/></svg>',
+};
+function faviconImg(url) {
+  const img = document.createElement('img');
+  img.className = 'favicon'; img.alt = ''; img.loading = 'lazy';
+  try { img.src = new URL('/favicon.ico', url).href; } catch { img.remove(); }
+  img.onerror = () => img.remove();
+  return img;
+}
+
 const MODE_LABELS = { muse: 'Muse', surf: 'Surf Fed', gitfed: 'Git-fed', social: 'Social', mail: 'Mail' };
 let modeSwitchSignature = '';
 let modeWindowStart = 0;
@@ -120,7 +136,7 @@ function buildModeSwitch(s) {
     b.id = 'mode-' + m;
     b.type = 'button';
     b.className = 'mode' + (s.mode === m ? ' is-active' : '');
-    b.textContent = m === 'mail' && s.mailUnread ? 'Mail (' + s.mailUnread + ')' : MODE_LABELS[m];
+    b.innerHTML = '<span class="mode-icon">' + MODE_ICONS[m] + '</span><span>' + (m === 'mail' && s.mailUnread ? 'Mail (' + s.mailUnread + ')' : MODE_LABELS[m]) + '</span>';
     b.title = MODE_LABELS[m] + ' mode. Drag to swap tab order.';
     b.draggable = true;
     b.onclick = () => buddy.setMode(m);
@@ -173,13 +189,13 @@ function render(s) {
     s.slots.forEach((slot, i) => {
       const b = document.createElement('button');
       b.className = 'tab' + (i === s.activeSlot ? ' is-active' : '');
-      b.textContent = slot.label; b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
+      b.innerHTML = '<span class="muse-badge">' + slot.id + '</span><span>' + slot.label + '</span>'; b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
       b.onclick = () => buddy.switchSlot(i);
       bar.appendChild(b);
     });
     const all = document.createElement('button');
     all.className = 'tab' + (s.activeSlot === s.allSlot ? ' is-active' : '');
-    all.textContent = 'All Muses';
+    all.innerHTML = '<span class="muse-badge all">6</span><span>All Muses</span>';
     all.title = 'All six Muses, three at a time. Scroll on this bar to move by three.';
     all.onclick = () => buddy.switchSlot(s.allSlot);
     bar.appendChild(all);
@@ -242,19 +258,19 @@ function render(s) {
       label.textContent = (tab.loading ? 'Loading: ' : '') + (tab.title || tab.url);
       label.title = tab.url;
       const pin = document.createElement('span');
-      pin.className = 'pin'; pin.textContent = tab.pinned ? '\u{1F4CC}' : '\u{1F4CD}';
+      pin.className = 'pin'; pin.textContent = tab.pinned ? '\u25C6' : '\u25C7';
       pin.title = tab.pinned ? 'Pinned. Click to unpin.' : 'Pin tab to the front';
       pin.onclick = (e) => { e.stopPropagation(); buddy.surfPin(i); };
       b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
       if (tab.pinned) {
         b.classList.add('is-pinned');
         b.style.flex = '0 0 150px';
-        b.append(pin, label);
+        b.append(faviconImg(tab.url), pin, label);
       } else {
         const close = document.createElement('span');
         close.className = 'close'; close.textContent = 'x'; close.title = 'Close tab';
         close.onclick = (e) => { e.stopPropagation(); buddy.surfClose(i); };
-        b.append(label, pin, close);
+        b.append(faviconImg(tab.url), label, pin, close);
       }
       b.oncontextmenu = (e) => { e.preventDefault(); buddy.surfPin(i); };
       b.onclick = () => buddy.surfActivate(i);
@@ -785,7 +801,7 @@ function allSites() {
 function siteRow(site) {
   const fav = state.settings.siteFavorites.includes(site.url);
   return `<div class="site-row">
-    <button class="site-open" data-site-open="${esc(site.url)}" data-site-name="${esc(site.name)}" title="${esc(site.url)} (opens in a new tab)">${esc(site.name)}</button>
+    <button class="site-open" data-site-open="${esc(site.url)}" data-site-name="${esc(site.name)}" title="${esc(site.url)} (opens in a new tab)"><img class="favicon" alt="" loading="lazy" src="${esc(new URL('/favicon.ico', site.url).href)}" onerror="this.remove()" />${esc(site.name)}</button>
     <button class="site-star" data-site-star="${esc(site.url)}" title="${fav ? 'Remove favorite' : 'Favorite'}">${fav ? '★' : '☆'}</button>
   </div>`;
 }

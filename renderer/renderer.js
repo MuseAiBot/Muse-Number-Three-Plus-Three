@@ -183,7 +183,7 @@ function render(s) {
   $('muse-tools').hidden = s.mode === 'surf';
   $('muse-reload').textContent = '\u21bb';
   $('muse-home').textContent = '\u2302';
-  $('ad-stats').textContent = s.settings.adBlock ? `${s.adStats.blocked} blocked` : '';
+  $('ad-stats').textContent = `${s.ramMB || 0} MB RAM, ${s.loadedSlots || 0} of 6 Muses loaded` + (s.settings.adBlock ? `, ${s.adStats.blocked} blocked` : '');
   const bar = $('tabbar'); bar.innerHTML = '';
   if (s.mode === 'muse') {
     s.slots.forEach((slot, i) => {
@@ -191,6 +191,8 @@ function render(s) {
       b.className = 'tab' + (i === s.activeSlot ? ' is-active' : '');
       b.innerHTML = '<span class="muse-badge">' + slot.id + '</span><span>' + slot.label + '</span>'; b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
       b.onclick = () => buddy.switchSlot(i);
+      b.oncontextmenu = (e) => { e.preventDefault(); buddy.sleepSlot(i); };
+      b.title = (s.settings.sleepSlots || []).includes(i) ? 'Sleeping. Right-click to wake.' : 'Right-click to sleep this Muse and free its RAM.';
       bar.appendChild(b);
     });
     const all = document.createElement('button');

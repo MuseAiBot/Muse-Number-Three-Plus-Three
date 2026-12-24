@@ -15,7 +15,7 @@ const DEFAULTS = {
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
   downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: true, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
-  window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], slideOrder: [0, 1, 2, 3, 4, 5], slideOffset: 0, surfTabs: [], activeSurfTab: 0,
+  window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], slideOrder: [0, 1, 2, 3, 4, 5], slideOffset: 0, lazyLoad: true, sleepSlots: [], keepAwakeSlots: [], surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
 };
 function clamp(n, lo, hi, fallback) {
@@ -45,6 +45,9 @@ function sanitize(raw) {
     : [];
   for (const n of [0, 1, 2, 3, 4, 5]) if (!s.slideOrder.includes(n)) s.slideOrder.push(n);
   s.slideOffset = clamp(s.slideOffset, 0, 3, 0);
+  s.lazyLoad = s.lazyLoad !== false;
+  const slotList = (v) => Array.isArray(v) ? [...new Set(v.map((n) => Math.trunc(n)).filter((n) => n >= 0 && n <= 5))] : [];
+  s.sleepSlots = slotList(s.sleepSlots); s.keepAwakeSlots = slotList(s.keepAwakeSlots);
   s.cancelWindowMs = clamp(s.cancelWindowMs, 0, 10000, 2500);
   s.ttsRate = clamp(s.ttsRate, 0.5, 2.5, 1);
   s.ttsPitch = clamp(s.ttsPitch, 0.5, 2, 1);

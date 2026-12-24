@@ -52,7 +52,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
-let slotViews = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, gitfedView = null, mailApi = null, mailUnread = 0;
+let slotViews = [], slotLoaded = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, gitfedView = null, mailApi = null, mailUnread = 0;
 const GITFED_URL = 'https://git-fed-embed.fedos.workers.dev/';
 let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
@@ -88,6 +88,11 @@ function viewBounds() {
   const [w, h] = win.getContentSize();
   return { x: leftW, y: TOP_H, width: Math.max(0, w - leftW - rightW - panelW), height: Math.max(0, h - TOP_H - BOTTOM_H) };
 }
+function ensureLoaded(i) {
+  if (slotLoaded[i] || !slotViews[i]) return;
+  slotLoaded[i] = true;
+  slotViews[i].webContents.loadURL(MUSE_URL);
+}
 function layout() {
   if (!win || win.isDestroyed()) return;
   const b = viewBounds(), hidden = { x: 0, y: TOP_H, width: 0, height: 0 };
@@ -111,6 +116,7 @@ function layout() {
         bounds = { x: b.x + position * (w + gap), y: b.y, width: w, height: b.height };
       }
     } else if (mode === 'muse' && i === activeSlot) { show = true; bounds = b; }
+    if (show) ensureLoaded(i);
     v.setBounds(bounds);
     if (v.setVisible) v.setVisible(show);
   });
@@ -169,7 +175,7 @@ function statePayload() {
       blocker: awakeBlockerId !== null && powerSaveBlocker.isStarted(awakeBlockerId),
       lastPulse: lastPresencePulse,
     },
-    version: app.getVersion(),
+    version: app.getVersion(), ramMB: Math.round(app.getAppMetrics().reduce((a, m) => a + (m.memory ? m.memory.workingSetSize : 0), 0) / 1024), loadedSlots: slotLoaded.filter(Boolean).length,
   };
 }
 function pushState() { send('state', statePayload()); persistSoon(); }
@@ -177,7 +183,7 @@ function pushState() { send('state', statePayload()); persistSoon(); }
 // Every return to the window re-runs layout and re-pushes full state.
 function refreshAllInstances() {
   let count = 0;
-  for (const v of slotViews) { try { v.webContents.reload(); count++; } catch {} }
+  slotViews.forEach((v, i) => { if (slotLoaded[i]) { try { v.webContents.reload(); count++; } catch {} } });
   layout(); pushState();
   send('notice', 'Refreshed ' + count + ' Muse instances.');
   return count;
@@ -563,7 +569,7 @@ function createWindow() {
     missing: !fs.existsSync(d.path),
   }));
   mode = settings.mode; activeSlot = settings.activeSlot; allPage = settings.allPage || 0;
-  lastSingleSlot = activeSlot === ALL_SLOT ? settings.allSet[0] : activeSlot;
+  lastSingleSlot = activeSlot >= ALL_SLOT ? settings.allSet[0] : activeSlot;
   const saved = settings.window;
   win = new BrowserWindow({
     width: (saved && saved.width) || 1400, height: (saved && saved.height) || 900,
@@ -591,7 +597,7 @@ function createWindow() {
       if (tray) tray.setToolTip(total ? `Muse Number Three Plus Three — ${total} unread mail` : 'Muse Number Three Plus Three');
     },
   });
-  slotViews = SLOTS.map((slot) => {
+  slotViews = SLOTS.map((slot, i) => {
     const view = new ViewClass({
       webPreferences: { partition: slot.partition, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
     });
@@ -599,7 +605,11 @@ function createWindow() {
     attachRouting(view.webContents, 'muse-slot');
     view.webContents.on('did-finish-load', refreshChrome);
     view.webContents.on('did-fail-load', refreshChrome);
-    view.webContents.loadURL(MUSE_URL);
+    const needed = !settings.lazyLoad || mode !== 'muse' ? i === lastSingleSlot
+      : activeSlot === ALL_SLOT ? settings.allSet.includes(i)
+      : activeSlot === SLIDE_SLOT ? true : i === activeSlot;
+    slotLoaded[i] = needed && !settings.sleepSlots.includes(i);
+    if (slotLoaded[i]) view.webContents.loadURL(MUSE_URL);
     return view;
   });
   // Crash restore: reopen Surf Fed tabs from last session.
@@ -744,6 +754,14 @@ ipcMain.on('all-page', (e, delta) => {
   allPage = allPage ? 0 : 1;
   activeSlot = ALL_SLOT; mode = 'muse';
   if (!settings.allSet.includes(lastSingleSlot)) lastSingleSlot = settings.allSet[0];
+  layout(); pushState();
+});
+ipcMain.on('sleep-slot', (e, i) => {
+  if (!guard(e) || !slotViews[i]) return;
+  const sleeping = settings.sleepSlots.includes(i);
+  settings = store.save({ sleepSlots: sleeping ? settings.sleepSlots.filter((n) => n !== i) : [...settings.sleepSlots, i] });
+  if (sleeping) { slotLoaded[i] = false; ensureLoaded(i); }
+  else { slotLoaded[i] = false; slotViews[i].webContents.loadURL('about:blank'); }
   layout(); pushState();
 });
 ipcMain.on('refresh-all', (e) => { if (guard(e)) refreshAllInstances(); });

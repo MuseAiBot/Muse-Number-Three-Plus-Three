@@ -35,7 +35,8 @@ const SLOTS = [
   { id: 5, label: 'Muse Number 5', partition: 'persist:muse5' },
   { id: 6, label: 'Muse Number 6', partition: 'persist:muse6' },
 ];
-const ALL_SLOT = SLOTS.length; // last tab: all Muses, three at a time
+const ALL_SLOT = SLOTS.length; // All Muses, three at a time
+const SLIDE_SLOT = SLOTS.length + 1; // Slide: all 6 in one line, slide horizontally
 const SURF_PARTITION = 'persist:surffed';
 const TOP_H = 52;
 let BOTTOM_H = 96;
@@ -92,7 +93,16 @@ function layout() {
   const b = viewBounds(), hidden = { x: 0, y: TOP_H, width: 0, height: 0 };
   slotViews.forEach((v, i) => {
     let show = false, bounds = hidden;
-    if (mode === 'muse' && activeSlot === ALL_SLOT) {
+    if (mode === 'muse' && activeSlot === SLIDE_SLOT) {
+      const order = settings && Array.isArray(settings.slideOrder) ? settings.slideOrder : [0,1,2,3,4,5];
+      const position = order.indexOf(i);
+      const offset = settings ? Number(settings.slideOffset) || 0 : 0;
+      if (position >= 0) {
+        const gap = 4, w = Math.max(0, Math.floor((b.width - gap * 2) / 3));
+        show = true;
+        bounds = { x: Math.round(b.x + (position - offset) * (w + gap)), y: b.y, width: w, height: b.height };
+      }
+    } else if (mode === 'muse' && activeSlot === ALL_SLOT) {
       // All Muses: any three side by side, in his chosen order.
       const position = settings && Array.isArray(settings.allSet) ? settings.allSet.indexOf(i) : -1;
       if (position >= 0) {
@@ -139,7 +149,7 @@ function removeView(view) {
 }
 function activeWebContents() {
   if (mode === 'muse') {
-    const i = activeSlot === ALL_SLOT ? lastSingleSlot : activeSlot;
+    const i = activeSlot >= ALL_SLOT ? lastSingleSlot : activeSlot;
     return slotViews[i] && slotViews[i].webContents;
   }
   if (mode === 'social') return socialView && socialView.webContents;
@@ -149,7 +159,7 @@ function activeWebContents() {
 }
 function statePayload() {
   return {
-    mode, activeSlot, allPage, allSlot: ALL_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
+    mode, activeSlot, allPage, allSlot: ALL_SLOT, slideSlot: SLIDE_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
     surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading, reader: !!t.readerFrom, pinned: !!t.pinned })),
     activeSurf, settings, downloads, adStats, mailUnread,
     awake: {
@@ -165,10 +175,22 @@ function statePayload() {
 function pushState() { send('state', statePayload()); persistSoon(); }
 // Anything that should show must show without closing and reopening the app.
 // Every return to the window re-runs layout and re-pushes full state.
+function refreshAllInstances() {
+  let count = 0;
+  for (const v of slotViews) { try { v.webContents.reload(); count++; } catch {} }
+  layout(); pushState();
+  send('notice', 'Refreshed ' + count + ' Muse instances.');
+  return count;
+}
+function forceSpellcheck(webContents) {
+  const js = "(()=>{const fix=()=>{document.querySelectorAll('textarea,input,[contenteditable]').forEach(el=>{el.spellcheck=true;el.setAttribute('spellcheck','true');el.lang='en-US';});};fix();new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});})()";
+  webContents.on('dom-ready', () => { webContents.executeJavaScript(js).catch(() => {}); });
+}
 function refreshChrome() { if (win && !win.isDestroyed()) { layout(); pushState(); } }
 
 // ---- Link routing: the Surf Fed rule -------------------------------------
 function attachRouting(webContents, role) {
+  forceSpellcheck(webContents);
   let pendingAuthPopup = false;
   webContents.setWindowOpenHandler((details) => {
     const decision = classifyWindowOpen(details.url, details.disposition, role);
@@ -219,6 +241,15 @@ function attachRouting(webContents, role) {
   });
   webContents.on('context-menu', (_e, params) => {
     const items = [];
+    if (params.misspelledWord && params.dictionarySuggestions && params.dictionarySuggestions.length) {
+      for (const suggestion of params.dictionarySuggestions.slice(0, 5)) {
+        items.push({ label: suggestion, click: () => webContents.replaceMisspelling(suggestion) });
+      }
+      items.push({ type: 'separator' });
+    }
+    if (params.isEditable) {
+      items.push({ label: 'Cut', role: 'cut' }, { label: 'Copy', role: 'copy' }, { label: 'Paste', role: 'paste' }, { label: 'Select all', role: 'selectAll' }, { type: 'separator' });
+    }
     if (params.linkURL) {
       items.push({ label: 'Open link in Surf Fed tab', click: () => openSurfTab(params.linkURL, true) });
       items.push({ label: 'Copy link', click: () => clipboard.writeText(params.linkURL) });
@@ -232,6 +263,7 @@ function attachRouting(webContents, role) {
     items.push({ label: 'Back', enabled: webContents.canGoBack(), click: () => webContents.goBack() });
     items.push({ label: 'Forward', enabled: webContents.canGoForward(), click: () => webContents.goForward() });
     items.push({ label: 'Reload', click: () => webContents.reload() });
+    items.push({ label: 'Refresh all instances', click: () => refreshAllInstances() });
     Menu.buildFromTemplate(items).popup({ window: win });
   });
   webContents.on('render-process-gone', (_e, details) => {
@@ -697,7 +729,7 @@ function guard(event) { return win && event.sender === win.webContents; }
 ipcMain.handle('get-state', (e) => guard(e) ? statePayload() : null);
 ipcMain.on('set-mode', (e, m) => { if (guard(e)) setMode(m); });
 ipcMain.on('switch-slot', (e, i) => {
-  if (guard(e) && Number.isInteger(i) && i >= 0 && i <= ALL_SLOT) {
+  if (guard(e) && Number.isInteger(i) && i >= 0 && i <= SLIDE_SLOT) {
     activeSlot = i; if (i < ALL_SLOT) lastSingleSlot = i;
     mode = 'muse'; layout(); pushState();
   }
@@ -714,13 +746,14 @@ ipcMain.on('all-page', (e, delta) => {
   if (!settings.allSet.includes(lastSingleSlot)) lastSingleSlot = settings.allSet[0];
   layout(); pushState();
 });
+ipcMain.on('refresh-all', (e) => { if (guard(e)) refreshAllInstances(); });
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });
 ipcMain.on('surf-close', (e, i) => { if (guard(e)) closeSurfTab(i); });
 ipcMain.on('surf-pin', (e, i) => { if (guard(e)) togglePinSurfTab(i); });
 function pageNav(action) {
   if (mode === 'muse') {
-    const indexes = activeSlot === ALL_SLOT ? settings.allSet : [activeSlot];
+    const indexes = activeSlot === ALL_SLOT ? settings.allSet : activeSlot === SLIDE_SLOT ? settings.slideOrder : [activeSlot];
     for (const i of indexes) {
       const wc = slotViews[i] && slotViews[i].webContents;
       if (!wc || wc.isDestroyed()) continue;

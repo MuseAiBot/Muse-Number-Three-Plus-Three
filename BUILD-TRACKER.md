@@ -138,3 +138,8 @@ issues, they get written here so the next build fixes the right thing.
 - Batch 2 v1.4.0: MuseAi Social mode, access health board. SHIPPED.
 - Batch 3: Muse AI Poster approval panel, private relay inbox.
 - Batch 4 v1.6.0: agent/job control with emergency stop, authenticator vault. SHIPPED.
+
+## Parity rule (Git-FED, 2026-12-24)
+Important edits land in BOTH versions: this heavier Electron app and Lite.
+Exception: lightweight-only edits (hibernate, no-bundled-Chromium work) stay in Lite.
+Synced 2026-12-24: Slide tab (all 6 in one line, switchable order), Refresh all instances, spellcheck forced on with right-click suggestions plus cut/copy/paste.

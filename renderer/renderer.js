@@ -199,6 +199,45 @@ function render(s) {
     all.title = 'All six Muses, three at a time. Scroll on this bar to move by three.';
     all.onclick = () => buddy.switchSlot(s.allSlot);
     bar.appendChild(all);
+    const slide = document.createElement('button');
+    slide.className = 'tab' + (s.activeSlot === s.slideSlot ? ' is-active' : '');
+    slide.innerHTML = '<span class="muse-badge all">\u2194</span><span>Slide</span>';
+    slide.title = 'All 6 Muses in one long line, slide horizontally. Order is switchable.';
+    slide.onclick = () => buddy.switchSlot(s.slideSlot);
+    bar.appendChild(slide);
+    if (s.activeSlot === s.slideSlot) {
+      const prev = document.createElement('button');
+      prev.className = 'tab'; prev.style.flex = '0 0 44px'; prev.textContent = '<';
+      prev.onclick = () => buddy.saveSettings({ slideOffset: Math.max(0, (s.settings.slideOffset || 0) - 1) });
+      const picker = document.createElement('div');
+      picker.className = 'tab is-active all-set';
+      const range = document.createElement('input');
+      range.type = 'range'; range.min = '0'; range.max = '3'; range.step = '0.05';
+      range.value = String(s.settings.slideOffset || 0); range.style.width = '140px';
+      range.oninput = () => buddy.saveSettings({ slideOffset: Number(range.value) });
+      picker.appendChild(range);
+      const orderLabel = document.createElement('span'); orderLabel.textContent = 'Order'; picker.appendChild(orderLabel);
+      (s.settings.slideOrder || [0,1,2,3,4,5]).forEach((slotIndex, position) => {
+        const select = document.createElement('select'); select.className = 'all-set-select';
+        s.slots.forEach((slot, i) => {
+          const option = document.createElement('option');
+          option.value = String(i); option.textContent = String(slot.id); option.selected = i === slotIndex;
+          select.appendChild(option);
+        });
+        select.onchange = () => {
+          const chosen = Number(select.value);
+          const set = [...s.settings.slideOrder];
+          const existing = set.indexOf(chosen);
+          [set[position], set[existing]] = [set[existing], set[position]];
+          buddy.saveSettings({ slideOrder: set });
+        };
+        picker.appendChild(select);
+      });
+      const next = document.createElement('button');
+      next.className = 'tab'; next.style.flex = '0 0 44px'; next.textContent = '>';
+      next.onclick = () => buddy.saveSettings({ slideOffset: Math.min(3, (s.settings.slideOffset || 0) + 1) });
+      bar.append(prev, picker, next);
+    }
     if (s.activeSlot === s.allSlot) {
       const prev = document.createElement('button');
       prev.className = 'tab'; prev.style.flex = '0 0 44px'; prev.textContent = '<';
@@ -365,6 +404,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 $('muse-back').onclick = () => buddy.pageNav('back');
 $('muse-reload').onclick = () => buddy.pageNav('reload');
+$('refresh-all').onclick = () => buddy.refreshAll();
 $('muse-home').onclick = () => buddy.pageNav('home');
 $('nav-back').onclick = () => buddy.surfNav('back');
 $('nav-forward').onclick = () => buddy.surfNav('forward');
@@ -665,6 +705,8 @@ const PALETTE_COMMANDS = [
   ['Switch to Muse Number 5', () => buddy.switchSlot(4)],
   ['Switch to Muse Number 6', () => buddy.switchSlot(5)],
   ['Show All Muses', () => state && buddy.switchSlot(state.allSlot)],
+  ['Show Slide, all 6 in one line', () => state && buddy.switchSlot(state.slideSlot)],
+  ['Refresh all instances', () => buddy.refreshAll()],
   ['Next three Muses', () => buddy.allPage(1)],
   ['Previous three Muses', () => buddy.allPage(-1)],
   ['Showing 3 - 2 - 1', () => setAllSetByNumbers([3, 2, 1])],

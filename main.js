@@ -81,7 +81,7 @@ function persistSoon() {
       window: win.getBounds(),
       surfTabs: surfTabs.map((t) => ({ url: t.url, title: t.title, pinned: !!t.pinned })).filter((t) => /^https?:/.test(t.url)),
     });
-    settings = store.data;
+    settings = { ...store.data, slideOffset: settings ? settings.slideOffset : store.data.slideOffset };
   }, 400);
 }
 function viewBounds() {
@@ -105,8 +105,9 @@ function layout() {
       const offset = settings ? Number(settings.slideOffset) || 0 : 0;
       if (position >= 0) {
         const gap = 4, w = Math.max(0, Math.floor((b.width - gap * 2) / 3));
-        show = true;
-        bounds = { x: Math.round(b.x + (position - offset) * (w + gap)), y: b.y, width: w, height: b.height };
+        const x0 = Math.round(b.x + (position - offset) * (w + gap));
+        const cx = Math.max(b.x, x0), cw = Math.min(b.x + b.width, x0 + w) - cx;
+        if (cw > 0) { show = true; bounds = { x: cx, y: b.y, width: cw, height: b.height }; }
       }
     } else if (mode === 'muse' && activeSlot === ALL_SLOT) {
       // All Muses: any three side by side, in his chosen order.
@@ -184,7 +185,7 @@ function pushState() { send('state', statePayload()); persistSoon(); }
 // Every return to the window re-runs layout and re-pushes full state.
 function refreshAllInstances() {
   let count = 0;
-  slotViews.forEach((v, i) => { if (slotLoaded[i]) { try { v.webContents.reload(); count++; } catch {} } });
+  slotViews.forEach((v, i) => { if (slotLoaded[i] && !(settings.sleepSlots || []).includes(i)) { try { const u = v.webContents.getURL(); if (!u || u === 'about:blank') v.webContents.loadURL(MUSE_URL); else v.webContents.reload(); count++; } catch {} } });
   layout(); pushState();
   send('notice', 'Refreshed ' + count + ' Muse instances.');
   return count;
@@ -231,7 +232,7 @@ function attachRouting(webContents, role) {
     const key = String(input.key || '').toLowerCase();
     if (key === 'f5' || ((input.control || input.meta) && key === 'r')) {
       event.preventDefault();
-      if (input.shift) refreshAllInstances(); else webContents.reload();
+      if (input.shift && role === 'muse-slot') refreshAllInstances(); else if (input.shift) webContents.reloadIgnoringCache(); else webContents.reload();
     }
   });
   webContents.on('will-navigate', (event, url) => {
@@ -612,7 +613,7 @@ function createWindow() {
     const needed = !settings.lazyLoad ? true
       : mode !== 'muse' ? false
       : activeSlot === ALL_SLOT ? settings.allSet.includes(i)
-      : activeSlot === SLIDE_SLOT ? settings.slideOrder.slice(Math.floor(settings.slideOffset || 0), Math.floor(settings.slideOffset || 0) + 4).includes(i)
+      : activeSlot === SLIDE_SLOT ? settings.slideOrder.slice(Math.floor(settings.slideOffset || 0), Math.ceil(settings.slideOffset || 0) + 3).includes(i)
       : i === activeSlot;
     slotLoaded[i] = needed && !settings.sleepSlots.includes(i);
     if (slotLoaded[i]) view.webContents.loadURL(MUSE_URL);
@@ -747,6 +748,10 @@ ipcMain.on('set-mode', (e, m) => { if (guard(e)) setMode(m); });
 ipcMain.on('switch-slot', (e, i) => {
   if (guard(e) && Number.isInteger(i) && i >= 0 && i <= SLIDE_SLOT) {
     activeSlot = i; if (i < ALL_SLOT) lastSingleSlot = i;
+    if (i < ALL_SLOT && (settings.sleepSlots || []).includes(i)) {
+      settings = store.save({ sleepSlots: settings.sleepSlots.filter((n) => n !== i) });
+      slotLoaded[i] = false; ensureLoaded(i);
+    }
     mode = 'muse'; layout(); pushState();
   }
 });

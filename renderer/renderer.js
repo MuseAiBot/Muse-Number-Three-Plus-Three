@@ -210,7 +210,7 @@ function render(s) {
     if (s.activeSlot === s.slideSlot) {
       const prev = document.createElement('button');
       prev.className = 'tab'; prev.style.flex = '0 0 44px'; prev.textContent = '<';
-      prev.onclick = () => buddy.saveSettings({ slideOffset: Math.max(0, (s.settings.slideOffset || 0) - 1) });
+      prev.onclick = () => buddy.slideOffset(Math.max(0, (s.settings.slideOffset || 0) - 1), true);
       const picker = document.createElement('div');
       picker.className = 'tab is-active all-set';
       const range = document.createElement('input');
@@ -238,7 +238,7 @@ function render(s) {
       });
       const next = document.createElement('button');
       next.className = 'tab'; next.style.flex = '0 0 44px'; next.textContent = '>';
-      next.onclick = () => buddy.saveSettings({ slideOffset: Math.min(3, (s.settings.slideOffset || 0) + 1) });
+      next.onclick = () => buddy.slideOffset(Math.min(3, (s.settings.slideOffset || 0) + 1), true);
       bar.append(prev, picker, next);
     }
     if (s.activeSlot === s.allSlot) {
@@ -341,7 +341,7 @@ function render(s) {
   reportChromeHeight();
 }
 buddy.onState(render);
-buddy.onEmergencyStop(() => {
+buddy.onEmergencyStop(() => { try { ttsSend({ action: 'stop' }); } catch {}
   stopDictation();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   cancelPending();

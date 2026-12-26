@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const DEFAULTS = {
+  siteFavorites: [], siteRecents: [],
   version: 1,
   defaultMode: 'muse',
   defaultSlot: 0,
@@ -23,6 +24,8 @@ function clamp(n, lo, hi, fallback) {
 }
 function sanitize(raw) {
   const s = { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  s.siteFavorites = Array.isArray(s.siteFavorites) ? s.siteFavorites.filter((x) => typeof x === 'string') : [];
+  s.siteRecents = Array.isArray(s.siteRecents) ? s.siteRecents.filter((x) => typeof x === 'string') : [];
   s.defaultMode = s.defaultMode === 'surf' ? 'surf' : 'muse';
   s.mode = ['surf', 'gitfed', 'social', 'mail'].includes(s.mode) ? s.mode : 'muse';
   s.modeOrder = Array.isArray(s.modeOrder)

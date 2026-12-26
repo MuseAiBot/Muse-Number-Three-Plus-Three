@@ -340,7 +340,48 @@ function render(s) {
   syncSidebars();
   reportChromeHeight();
 }
-buddy.onState(render);
+buddy.onState((s) => { render(s); renderInstanceTabs(); });
+let instanceTabsTimer = null;
+function showInstanceTabs() {
+  const bar = $('instance-tabs'); bar.hidden = false;
+  clearTimeout(instanceTabsTimer);
+  instanceTabsTimer = setTimeout(() => { bar.hidden = true; }, 10000);
+}
+function renderInstanceTabs() {
+  if (!state || state.mode !== 'muse' || state.activeSlot >= state.allSlot) { $('instance-tabs').hidden = true; return; }
+  const i = state.activeSlot;
+  const tabs = (state.instanceTabs && state.instanceTabs[i]) || [];
+  const active = (state.instanceActiveTab && state.instanceActiveTab[i]) || 0;
+  const bar = $('instance-tabs');
+  bar.innerHTML = '';
+  const home = document.createElement('button');
+  home.textContent = state.slots[i].label;
+  home.className = active === 0 ? 'on' : '';
+  home.onclick = () => { buddy.instanceTab(i, 0); showInstanceTabs(); };
+  bar.appendChild(home);
+  tabs.forEach((t, j) => {
+    const b = document.createElement('button');
+    b.textContent = t.title || t.url;
+    b.title = t.url;
+    b.className = active === j + 1 ? 'on' : '';
+    b.onclick = () => { buddy.instanceTab(i, j + 1); showInstanceTabs(); };
+    const x = document.createElement('button');
+    x.textContent = '×'; x.title = 'Close tab';
+    x.onclick = (e) => { e.stopPropagation(); buddy.instanceTabClose(i, j + 1); showInstanceTabs(); };
+    bar.appendChild(b); bar.appendChild(x);
+  });
+  const add = document.createElement('button');
+  add.textContent = '+ New tab';
+  add.onclick = () => { buddy.instanceTabNew(i); showInstanceTabs(); };
+  bar.appendChild(add);
+  if (tabs.length && bar.hidden && active > 0) showInstanceTabs();
+}
+$('instance-tabs-toggle').onclick = () => {
+  const bar = $('instance-tabs');
+  if (bar.hidden) { renderInstanceTabs(); showInstanceTabs(); }
+  else { bar.hidden = true; clearTimeout(instanceTabsTimer); }
+};
+buddy.onInstanceTabsShow(() => { renderInstanceTabs(); showInstanceTabs(); });
 buddy.onEmergencyStop(() => { try { ttsSend({ action: 'stop' }); } catch {}
   stopDictation();
   if ('speechSynthesis' in window) speechSynthesis.cancel();

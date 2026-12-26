@@ -53,6 +53,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
 let slotViews = [], slotLoaded = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, gitfedView = null, mailApi = null, mailUnread = 0;
+let instanceTabs = [[], [], [], [], [], []], instanceActiveTab = [0, 0, 0, 0, 0, 0]; // per Muse: 0 = Muse itself, 1.. = extra tabs in that instance
 const GITFED_URL = 'https://git-fed-embed.fedos.workers.dev/';
 let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
@@ -119,9 +120,15 @@ function layout() {
       }
     } else if (mode === 'muse' && i === activeSlot) { show = true; bounds = b; }
     if (show && !(mode === 'muse' && activeSlot === SLIDE_SLOT && (bounds.x + bounds.width <= b.x || bounds.x >= b.x + b.width))) ensureLoaded(i);
-    v.setBounds(bounds);
-    if (v.setVisible) v.setVisible(show);
+    const extraActive = mode === 'muse' && activeSlot === i && instanceActiveTab[i] > 0;
+    v.setBounds(extraActive ? hidden : bounds);
+    if (v.setVisible) v.setVisible(show && !extraActive);
   });
+  instanceTabs.forEach((tabs, i) => tabs.forEach((t, j) => {
+    const show = mode === 'muse' && activeSlot === i && instanceActiveTab[i] === j + 1;
+    t.view.setBounds(show ? b : hidden);
+    if (t.view.setVisible) t.view.setVisible(show);
+  }));
   surfTabs.forEach((t, i) => {
     let show = mode === 'surf' && i === activeSurf;
     let bounds = show ? b : hidden;
@@ -170,6 +177,7 @@ function statePayload() {
     mode, activeSlot, allPage, allSlot: ALL_SLOT, slideSlot: SLIDE_SLOT, slots: SLOTS.map((s) => ({ id: s.id, label: s.label })),
     surfTabs: surfTabs.map((t) => ({ id: t.id, title: t.title, url: t.url, loading: t.loading, reader: !!t.readerFrom, pinned: !!t.pinned })),
     activeSurf, settings, downloads, adStats, mailUnread,
+    instanceTabs: instanceTabs.map((tabs) => tabs.map((t) => ({ id: t.id, title: t.title, url: t.url }))), instanceActiveTab,
     awake: {
       on: !!(settings && settings.keepAwake),
       pulse: !!(settings && settings.keepAwake && settings.presencePulse),
@@ -197,7 +205,7 @@ function forceSpellcheck(webContents) {
 function refreshChrome() { if (win && !win.isDestroyed()) { layout(); pushState(); } }
 
 // ---- Link routing: the Surf Fed rule -------------------------------------
-function attachRouting(webContents, role) {
+function attachRouting(webContents, role, slotIndex) {
   forceSpellcheck(webContents);
   let pendingAuthPopup = false;
   webContents.setWindowOpenHandler((details) => {
@@ -215,7 +223,7 @@ function attachRouting(webContents, role) {
         },
       };
     }
-    if (decision.action === 'surf-tab') openSurfTab(decision.url, true);
+    if (decision.action === 'surf-tab') { if (role === 'muse-slot' && Number.isInteger(slotIndex)) openInstanceTab(slotIndex, decision.url); else openSurfTab(decision.url, true); }
     else send('notice', decision.reason || 'Link blocked.');
     return { action: 'deny' };
   });
@@ -224,7 +232,7 @@ function attachRouting(webContents, role) {
     // popup navigates inside the popup. Routing it like a Muse slot
     // opened a duplicate Surf Fed tab and left the popup blank, his
     // Dec 18 screenshot.
-    attachRouting(child.webContents, pendingAuthPopup ? 'auth-popup' : role);
+    attachRouting(child.webContents, pendingAuthPopup ? 'auth-popup' : role, slotIndex);
     pendingAuthPopup = false;
   });
   webContents.on('before-input-event', (event, input) => {
@@ -244,7 +252,7 @@ function attachRouting(webContents, role) {
     const d = classifySlotNavigation(url);
     if (role === 'muse-slot' && d.action === 'allow') return;
     event.preventDefault();
-    if (d.action === 'surf-tab') openSurfTab(d.url, true);
+    if (d.action === 'surf-tab') { if (role === 'muse-slot' && Number.isInteger(slotIndex)) openInstanceTab(slotIndex, d.url); else openSurfTab(d.url, true); }
     else send('notice', 'Kept inside the app. That link tried to open another program, so it was stopped.');
   });
   webContents.on('context-menu', (_e, params) => {
@@ -259,7 +267,7 @@ function attachRouting(webContents, role) {
       items.push({ label: 'Cut', role: 'cut' }, { label: 'Copy', role: 'copy' }, { label: 'Paste', role: 'paste' }, { label: 'Select all', role: 'selectAll' }, { type: 'separator' });
     }
     if (params.linkURL) {
-      items.push({ label: 'Open link in Surf Fed tab', click: () => openSurfTab(params.linkURL, true) });
+      items.push({ label: role === 'muse-slot' ? 'Open link in new tab in this Muse' : 'Open link in Surf Fed tab', click: () => { if (role === 'muse-slot' && Number.isInteger(slotIndex)) openInstanceTab(slotIndex, params.linkURL); else openSurfTab(params.linkURL, true); } });
       items.push({ label: 'Copy link', click: () => clipboard.writeText(params.linkURL) });
       items.push({ label: 'Bookmark link', click: () => addBookmark(params.linkURL, params.linkText || params.linkURL) });
       items.push({ type: 'separator' });
@@ -283,6 +291,37 @@ function addBookmark(url, title) {
   if (settings.bookmarks.some((b) => b.url === url)) { send('notice', 'Already bookmarked.'); return; }
   settings = store.save({ bookmarks: [...settings.bookmarks, { url, title: String(title || url).slice(0, 120) }] });
   send('notice', 'Bookmarked.'); pushState();
+}
+// ---- Per-instance tabs ------------------------------------------------------
+// Links opened inside a Muse open as tabs inside that same instance, same
+// session, shown in an auto-hiding dropdown tab bar at the top. Surf Fed is
+// no longer where Muse links land.
+function openInstanceTab(i, url) {
+  const view = new ViewClass({
+    webPreferences: { partition: SLOTS[i].partition, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
+  });
+  const tab = { id: nextTabId++, view, title: 'New tab', url: url || 'about:blank' };
+  instanceTabs[i].push(tab);
+  addView(view);
+  attachRouting(view.webContents, 'muse-slot', i);
+  const wc = view.webContents;
+  wc.on('page-title-updated', (_e, title) => { tab.title = title; pushState(); });
+  wc.on('did-navigate', (_e, u) => { tab.url = u; pushState(); });
+  wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; pushState(); });
+  instanceActiveTab[i] = instanceTabs[i].length;
+  activeSlot = i; lastSingleSlot = i; mode = 'muse';
+  if (url) wc.loadURL(url);
+  layout(); pushState();
+  send('instance-tabs-show', i);
+  return tab;
+}
+function closeInstanceTab(i, index) {
+  const tabs = instanceTabs[i];
+  if (!tabs || index < 1 || index > tabs.length) return;
+  const [tab] = tabs.splice(index - 1, 1);
+  removeView(tab.view);
+  if (instanceActiveTab[i] >= index) instanceActiveTab[i] = Math.max(0, instanceActiveTab[i] - 1);
+  layout(); pushState();
 }
 // ---- Surf Fed tabs --------------------------------------------------------
 function openSurfTab(url, switchMode, pinned) {
@@ -607,7 +646,7 @@ function createWindow() {
       webPreferences: { partition: slot.partition, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
     });
     addView(view);
-    attachRouting(view.webContents, 'muse-slot');
+    attachRouting(view.webContents, 'muse-slot', i);
     view.webContents.on('did-finish-load', refreshChrome);
     view.webContents.on('did-fail-load', refreshChrome);
     const needed = !settings.lazyLoad ? true
@@ -782,6 +821,13 @@ ipcMain.on('slide-offset', (e, offset, persist) => {
   else settings = { ...settings, slideOffset: value };
   layout();
 });
+ipcMain.on('instance-tab', (e, i, index) => {
+  if (!guard(e) || !instanceTabs[i]) return;
+  instanceActiveTab[i] = Math.max(0, Math.min(instanceTabs[i].length, Number(index) || 0));
+  activeSlot = i; lastSingleSlot = i; mode = 'muse'; layout(); pushState();
+});
+ipcMain.on('instance-tab-close', (e, i, index) => { if (guard(e)) closeInstanceTab(i, Number(index)); });
+ipcMain.on('instance-tab-new', (e, i, url) => { if (guard(e) && instanceTabs[i]) openInstanceTab(i, url || 'https://www.google.com'); });
 ipcMain.on('refresh-all', (e) => { if (guard(e)) refreshAllInstances(); });
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });

@@ -277,3 +277,9 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 .site-group { color:var(--calm-muted) !important; letter-spacing:.08em; text-transform:uppercase; font-size:11px; }
 ::-webkit-scrollbar-thumb { background:#2c333d !important; }
 #notice { background:#1c2129 !important; color:var(--calm-text) !important; border:1px solid var(--calm-line); }
+
+#instance-tabs { position:fixed; top:52px; left:0; right:0; z-index:60; display:flex; gap:6px; align-items:center; padding:6px 10px; background:var(--calm-panel,#14181f); border-bottom:1px solid var(--calm-line,#2c333d); overflow-x:auto; }
+#instance-tabs[hidden] { display:none; }
+#instance-tabs button { white-space:nowrap; max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+#instance-tabs button.on { outline:1px solid var(--accent,#2dd4bf); }
+#instance-tabs-toggle { position:fixed; top:56px; right:10px; z-index:61; opacity:.85; }

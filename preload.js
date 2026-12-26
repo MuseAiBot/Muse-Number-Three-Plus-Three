@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('buddy', {
   setMode: (m) => ipcRenderer.send('set-mode', m),
   switchSlot: (i) => ipcRenderer.send('switch-slot', i),
   sleepSlot: (i) => ipcRenderer.send('sleep-slot', i),
+  slideOffset: (v, persist) => ipcRenderer.send('slide-offset', v, persist),
   refreshAll: () => ipcRenderer.send('refresh-all'),
   allPage: (delta) => ipcRenderer.send('all-page', delta),
   surfNew: (url) => ipcRenderer.send('surf-new', url),

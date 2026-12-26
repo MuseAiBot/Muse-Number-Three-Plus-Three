@@ -90,6 +90,7 @@ function viewBounds() {
 }
 function ensureLoaded(i) {
   if (slotLoaded[i] || !slotViews[i]) return;
+  if (settings && settings.sleepSlots && settings.sleepSlots.includes(i)) return;
   slotLoaded[i] = true;
   slotViews[i].webContents.loadURL(MUSE_URL);
 }
@@ -116,7 +117,7 @@ function layout() {
         bounds = { x: b.x + position * (w + gap), y: b.y, width: w, height: b.height };
       }
     } else if (mode === 'muse' && i === activeSlot) { show = true; bounds = b; }
-    if (show) ensureLoaded(i);
+    if (show && !(mode === 'muse' && activeSlot === SLIDE_SLOT && (bounds.x + bounds.width <= b.x || bounds.x >= b.x + b.width))) ensureLoaded(i);
     v.setBounds(bounds);
     if (v.setVisible) v.setVisible(show);
   });
@@ -230,7 +231,7 @@ function attachRouting(webContents, role) {
     const key = String(input.key || '').toLowerCase();
     if (key === 'f5' || ((input.control || input.meta) && key === 'r')) {
       event.preventDefault();
-      if (input.shift) webContents.reloadIgnoringCache(); else webContents.reload();
+      if (input.shift) refreshAllInstances(); else webContents.reload();
     }
   });
   webContents.on('will-navigate', (event, url) => {
@@ -379,6 +380,9 @@ function setMode(next) {
 
 // ---- Sessions: permissions, adblock, downloads ----------------------------
 function setupSessions() {
+  for (const part of [...SLOTS.map((x) => x.partition), SURF_PARTITION, 'persist:social', 'persist:gitfed']) {
+    try { const ses = session.fromPartition(part); ses.setSpellCheckerEnabled(true); ses.setSpellCheckerLanguages(['en-US']); } catch {}
+  }
   const chrome = session.defaultSession;
   chrome.setPermissionRequestHandler((_wc, permission, callback, details) => {
     // App chrome only: microphone for dictation. No camera, no location.
@@ -533,14 +537,14 @@ function pulsePresence() {
   if (!settings || !settings.keepAwake || !settings.presencePulse) return;
   presenceFlip = !presenceFlip;
   const x = presenceFlip ? 3 : 2;
-  for (const view of slotViews) {
+  slotViews.forEach((view, i) => { if (!slotLoaded[i] || (settings.sleepSlots || []).includes(i)) return;
     const wc = view && view.webContents;
-    if (!wc || wc.isDestroyed()) continue;
+    if (!wc || wc.isDestroyed()) return;
     try { wc.sendInputEvent({ type: 'mouseMove', x, y: 2 }); } catch {}
     try {
       wc.executeJavaScript("window.dispatchEvent(new MouseEvent('mousemove',{bubbles:true}));document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true}));", true).catch(() => {});
     } catch {}
-  }
+  });
   lastPresencePulse = Date.now();
 }
 function applyKeepAwake() {
@@ -605,9 +609,11 @@ function createWindow() {
     attachRouting(view.webContents, 'muse-slot');
     view.webContents.on('did-finish-load', refreshChrome);
     view.webContents.on('did-fail-load', refreshChrome);
-    const needed = !settings.lazyLoad || mode !== 'muse' ? i === lastSingleSlot
+    const needed = !settings.lazyLoad ? true
+      : mode !== 'muse' ? false
       : activeSlot === ALL_SLOT ? settings.allSet.includes(i)
-      : activeSlot === SLIDE_SLOT ? true : i === activeSlot;
+      : activeSlot === SLIDE_SLOT ? settings.slideOrder.slice(Math.floor(settings.slideOffset || 0), Math.floor(settings.slideOffset || 0) + 4).includes(i)
+      : i === activeSlot;
     slotLoaded[i] = needed && !settings.sleepSlots.includes(i);
     if (slotLoaded[i]) view.webContents.loadURL(MUSE_URL);
     return view;
@@ -764,6 +770,13 @@ ipcMain.on('sleep-slot', (e, i) => {
   else { slotLoaded[i] = false; slotViews[i].webContents.loadURL('about:blank'); }
   layout(); pushState();
 });
+ipcMain.on('slide-offset', (e, offset, persist) => {
+  if (!guard(e)) return;
+  const value = Math.max(0, Math.min(3, Number(offset) || 0));
+  if (persist) settings = store.save({ slideOffset: value });
+  else settings = { ...settings, slideOffset: value };
+  layout();
+});
 ipcMain.on('refresh-all', (e) => { if (guard(e)) refreshAllInstances(); });
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });
@@ -774,7 +787,7 @@ function pageNav(action) {
     const indexes = activeSlot === ALL_SLOT ? settings.allSet : activeSlot === SLIDE_SLOT ? settings.slideOrder : [activeSlot];
     for (const i of indexes) {
       const wc = slotViews[i] && slotViews[i].webContents;
-      if (!wc || wc.isDestroyed()) continue;
+      if (!wc || wc.isDestroyed() || !slotLoaded[i] || (settings.sleepSlots || []).includes(i)) continue;
       if (action === 'back' && wc.canGoBack()) wc.goBack();
       if (action === 'forward' && wc.canGoForward()) wc.goForward();
       if (action === 'reload') {

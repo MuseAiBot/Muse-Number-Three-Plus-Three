@@ -183,7 +183,7 @@ function render(s) {
   $('muse-tools').hidden = s.mode === 'surf';
   $('muse-reload').textContent = '\u21bb';
   $('muse-home').textContent = '\u2302';
-  $('ad-stats').textContent = `${s.ramMB || 0} MB RAM, ${s.loadedSlots || 0} of 6 Muses loaded` + (s.settings.adBlock ? `, ${s.adStats.blocked} blocked` : '');
+  $('ad-stats').textContent = `about ${s.ramMB || 0} MB RAM, ${s.loadedSlots || 0} of 6 Muses loaded` + (s.settings.adBlock ? `, ${s.adStats.blocked} blocked` : '');
   const bar = $('tabbar'); bar.innerHTML = '';
   if (s.mode === 'muse') {
     s.slots.forEach((slot, i) => {
@@ -216,7 +216,8 @@ function render(s) {
       const range = document.createElement('input');
       range.type = 'range'; range.min = '0'; range.max = '3'; range.step = '0.05';
       range.value = String(s.settings.slideOffset || 0); range.style.width = '140px';
-      range.oninput = () => buddy.saveSettings({ slideOffset: Number(range.value) });
+      range.oninput = () => buddy.slideOffset(Number(range.value), false);
+      range.onchange = () => buddy.slideOffset(Number(range.value), true);
       picker.appendChild(range);
       const orderLabel = document.createElement('span'); orderLabel.textContent = 'Order'; picker.appendChild(orderLabel);
       (s.settings.slideOrder || [0,1,2,3,4,5]).forEach((slotIndex, position) => {
@@ -438,7 +439,7 @@ $('find').addEventListener('input', (e) => e.target.value ? buddy.find(e.target.
 document.addEventListener('keydown', (e) => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName || '');
   if (!typing && (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r'))) {
-    e.preventDefault(); buddy.pageNav(e.shiftKey ? 'reload-hard' : 'reload'); return;
+    e.preventDefault(); if (e.shiftKey) buddy.refreshAll(); else buddy.pageNav('reload'); return;
   }
   if (typing) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 't') { e.preventDefault(); buddy.surfNew(); }

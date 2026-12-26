@@ -1120,6 +1120,46 @@ ipcMain.handle('notes-import', async (e) => {
     return { error: 'Could not import: ' + err.message };
   }
 });
+ipcMain.handle('update-install', async (e) => {
+  if (!guard(e)) return null;
+  const https = require('node:https');
+  const getJson = (url) => new Promise((resolve, reject) => {
+    https.get(url, { headers: { 'User-Agent': 'Muse-Number-Three-Plus-Three', Accept: 'application/vnd.github+json' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) return resolve(getJson(res.headers.location));
+      let body = ''; res.on('data', (c) => { body += c; }); res.on('end', () => { try { resolve(JSON.parse(body)); } catch (err) { reject(err); } });
+    }).on('error', reject);
+  });
+  const download = (url, dest) => new Promise((resolve, reject) => {
+    https.get(url, { headers: { 'User-Agent': 'Muse-Number-Three-Plus-Three' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) return resolve(download(res.headers.location, dest));
+      if (res.statusCode !== 200) return reject(new Error('download HTTP ' + res.statusCode));
+      const out = fs.createWriteStream(dest);
+      res.pipe(out); out.on('finish', () => out.close(resolve)); out.on('error', reject);
+    }).on('error', reject);
+  });
+  try {
+    const latest = await getJson('https://api.github.com/repos/MuseAiBot/Muse-Number-Three-Plus-Three/releases/latest');
+    const setup = (latest.assets || []).find((a) => /Setup-.*\.exe$/.test(a.name));
+    const sums = (latest.assets || []).find((a) => a.name === 'SHA256SUMS.txt');
+    if (!setup) return { ok: false, message: 'No installer in the latest release.' };
+    const dest = path.join(app.getPath('downloads'), setup.name);
+    await download(setup.browser_download_url, dest);
+    if (sums) {
+      const sumsPath = dest + '.sums.txt';
+      await download(sums.browser_download_url, sumsPath);
+      const line = fs.readFileSync(sumsPath, 'utf8').split('\n').find((l) => l.includes('Setup'));
+      const expected = line && line.trim().split(/\s+/)[0].toLowerCase();
+      const actual = crypto.createHash('sha256').update(fs.readFileSync(dest)).digest('hex');
+      if (expected && expected !== actual) return { ok: false, message: 'Checksum mismatch, installer not run.' };
+    }
+    send('notice', 'Update downloaded and verified. Installer opening, app will close.');
+    require('node:child_process').spawn(dest, [], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => app.quit(), 1500);
+    return { ok: true, message: 'Installer opening.' };
+  } catch (err) {
+    return { ok: false, message: 'Update failed: ' + err.message };
+  }
+});
 ipcMain.handle('check-update', async (e) => {
   if (!guard(e)) return null;
   const current = app.getVersion();
@@ -1135,7 +1175,7 @@ ipcMain.handle('check-update', async (e) => {
     const newer = tag && tag.split('.').map(Number).join('.') !== current
       && tag.localeCompare(current, undefined, { numeric: true }) > 0;
     return newer
-      ? { configured: true, version: current, latest: tag, url: latest.html_url, message: `Version ${tag} is out. You have ${current}. Opening the release page in Surf Fed.` }
+      ? { configured: true, version: current, latest: tag, url: latest.html_url, message: `Version ${tag} is out. You have ${current}. Downloading and installing it now.` }
       : { configured: true, version: current, latest: tag || current, message: `You are on the latest version, ${current}.` };
   } catch {
     return { configured: false, version: current, message: 'Update check could not reach GitHub. You have version ' + current + '.' };

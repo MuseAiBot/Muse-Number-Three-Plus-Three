@@ -44,6 +44,7 @@ contextBridge.exposeInMainWorld('buddy', {
   downloadRemove: (id) => ipcRenderer.send('download-remove', id),
   downloadsClearFinished: () => ipcRenderer.send('downloads-clear-finished'),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
+  updateInstall: () => ipcRenderer.invoke('update-install'),
   notesExport: (format, title, body) => ipcRenderer.invoke('notes-export', { format, title, body }),
   notesImport: () => ipcRenderer.invoke('notes-import'),
   screenshot: () => ipcRenderer.invoke('screenshot'),

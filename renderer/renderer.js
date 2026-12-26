@@ -375,7 +375,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 setTimeout(() => {
   buddy.checkUpdate().then((r) => {
     if (r && r.latest && r.version && r.latest !== r.version) {
-      notice('Version ' + r.latest + ' is out. You have ' + r.version + '. Settings, Check for updates, opens the release.');
+      notice('Version ' + r.latest + ' is out. You have ' + r.version + '. Settings, Check for updates, installs it.');
     }
   }).catch(() => {});
 }, 4000);
@@ -1203,7 +1203,7 @@ function renderPanel() {
     $('set-update').onclick = async () => {
       const r = await buddy.checkUpdate();
       notice(r.message);
-      if (r.url) { buddy.surfNew(r.url); closePanel(); }
+      if (r.url) { const done = await buddy.updateInstall(); notice(done.message); }
     };
     $('set-clear-surf').onclick = () => buddy.clearSurfData();
     if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {

@@ -183,7 +183,7 @@ test('dynamic multi-color themes and UI effects setting', () => {
 
 test('keep muses awake defaults and voice', () => {
   assert.equal(sanitize({}).keepAwake, true);
-  assert.equal(sanitize({}).presencePulse, true);
+  assert.equal(sanitize({}).presencePulse, false);
   assert.equal(sanitize({}).keepDisplayAwake, false);
   assert.equal(sanitize({ keepAwake: false }).keepAwake, false);
   assert.equal(sanitize({ keepDisplayAwake: true }).keepDisplayAwake, true);

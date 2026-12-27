@@ -187,7 +187,7 @@ function pushState() { send('state', statePayload()); persistSoon(); }
 // Every return to the window re-runs layout and re-pushes full state.
 function refreshAllInstances() {
   let count = 0;
-  slotViews.forEach((v, i) => { if (slotLoaded[i] && !(settings.sleepSlots || []).includes(i)) { try { const u = v.webContents.getURL(); if (!u || u === 'about:blank') v.webContents.loadURL(MUSE_URL); else v.webContents.reload(); count++; } catch {} } });
+  slotViews.forEach((v, i) => { if (slotLoaded[i] && !(settings.sleepSlots || []).includes(i)) { try { const u = v.webContents.getURL(); if (!u || u === 'about:blank') v.webContents.loadURL(MUSE_URL); else v.webContents.reloadIgnoringCache(); count++; } catch {} } });
   layout(); pushState();
   send('notice', 'Refreshed ' + count + ' Muse instances.');
   return count;

@@ -397,7 +397,7 @@ function ensureSocialView() {
   });
   addView(socialView);
   attachRouting(socialView.webContents, 'surf-tab');
-  socialView.webContents.loadURL('https://www.fedpromptly.com/social');
+  socialView.webContents.loadURL('https://museai-social.pages.dev/');
 }
 function ensureGitfedView() {
   if (gitfedView) return;
@@ -865,7 +865,7 @@ function pageNav(action) {
   if (action === 'reload-hard') wc.reloadIgnoringCache();
   if (action === 'stop') wc.stop();
   if (action === 'home') {
-    if (mode === 'social') wc.loadURL('https://www.fedpromptly.com/social');
+    if (mode === 'social') wc.loadURL('https://museai-social.pages.dev/');
     else if (mode === 'gitfed') wc.loadURL(GITFED_URL);
     else if (mode === 'mail') wc.reload();
     else openSurfTab('https://www.google.com', true);
@@ -1114,7 +1114,7 @@ ipcMain.handle('health-check', async (e) => {
   const targets = [
     ['Muse', 'https://muse.ai'],
     ['FedPromptly', 'https://www.fedpromptly.com'],
-    ['MuseAi Social', 'https://www.fedpromptly.com/social'],
+    ['MuseAi Social', 'https://museai-social.pages.dev/'],
     ['Gmail', 'https://mail.google.com'],
     ['YouTube', 'https://www.youtube.com'],
   ];

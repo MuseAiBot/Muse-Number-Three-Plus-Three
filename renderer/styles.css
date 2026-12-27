@@ -289,3 +289,4 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 #category-drop[hidden] { display:none; }
 #category-drop button { display:block; width:100%; text-align:left; margin:2px 0; }
 #category-drop input { width:100%; margin:4px 0; }
+#category-bar button { white-space:nowrap; flex:0 0 auto; }

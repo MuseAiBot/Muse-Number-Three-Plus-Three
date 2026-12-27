@@ -392,9 +392,34 @@ function renderCategories() {
     b.onclick = () => { openCategory = openCategory === i ? -1 : i; renderCategoryDrop(); };
     bar.appendChild(b);
   });
+  const addCat = document.createElement('button');
+  addCat.textContent = '+ Category';
+  addCat.title = 'Create your own dropdown with your own emoji, paste one from getemoji.com';
+  addCat.onclick = () => { openCategory = -2; renderCategoryDrop(); };
+  bar.appendChild(addCat);
 }
 function renderCategoryDrop() {
   const drop = $('category-drop');
+  if (openCategory === -2 && state) {
+    drop.innerHTML = '';
+    const head = document.createElement('div');
+    head.textContent = 'New category. Paste any emoji, getemoji.com works.';
+    drop.appendChild(head);
+    const iconIn = document.createElement('input'); iconIn.placeholder = 'Emoji, example 🤖'; iconIn.maxLength = 4;
+    const nameIn = document.createElement('input'); nameIn.placeholder = 'Category name';
+    const create = document.createElement('button'); create.textContent = 'Create dropdown';
+    create.onclick = () => {
+      const name = nameIn.value.trim();
+      if (!name) return;
+      const cats = JSON.parse(JSON.stringify(state.settings.tabCategories));
+      cats.push({ icon: iconIn.value.trim() || '•', name, sites: [] });
+      buddy.saveSettings({ tabCategories: cats });
+      openCategory = cats.length - 1;
+    };
+    drop.appendChild(iconIn); drop.appendChild(nameIn); drop.appendChild(create);
+    drop.hidden = false;
+    return;
+  }
   if (openCategory < 0 || !state) { drop.hidden = true; return; }
   const c = state.settings.tabCategories[openCategory];
   drop.innerHTML = '';
@@ -430,6 +455,23 @@ function renderCategoryDrop() {
     buddy.saveSettings({ tabCategories: cats });
   };
   drop.appendChild(nameIn); drop.appendChild(urlIn); drop.appendChild(add);
+  const iconIn = document.createElement('input'); iconIn.placeholder = 'Change emoji, paste from getemoji.com'; iconIn.maxLength = 4; iconIn.value = c.icon;
+  const renameIn = document.createElement('input'); renameIn.placeholder = 'Rename category'; renameIn.value = c.name;
+  const saveCat = document.createElement('button'); saveCat.textContent = 'Save emoji and name';
+  saveCat.onclick = () => {
+    const cats = JSON.parse(JSON.stringify(state.settings.tabCategories));
+    cats[openCategory].icon = iconIn.value.trim() || cats[openCategory].icon;
+    cats[openCategory].name = renameIn.value.trim() || cats[openCategory].name;
+    buddy.saveSettings({ tabCategories: cats });
+  };
+  const delCat = document.createElement('button'); delCat.textContent = 'Delete this category';
+  delCat.onclick = () => {
+    const cats = JSON.parse(JSON.stringify(state.settings.tabCategories));
+    cats.splice(openCategory, 1);
+    buddy.saveSettings({ tabCategories: cats });
+    openCategory = -1; drop.hidden = true;
+  };
+  drop.appendChild(iconIn); drop.appendChild(renameIn); drop.appendChild(saveCat); drop.appendChild(delCat);
   drop.hidden = false;
 }
 const renderCategoriesBase = render;

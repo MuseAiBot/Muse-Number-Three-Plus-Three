@@ -383,9 +383,32 @@ let openCategory = -1;
 function renderCategories() {
   if (!state) return;
   const bar = $('category-bar'); bar.innerHTML = '';
+  const search = document.createElement('input');
+  search.placeholder = 'Search categories';
+  search.oninput = () => {
+    const q = search.value.toLowerCase();
+    bar.querySelectorAll('button[data-cat]').forEach((b) => { b.style.display = !q || b.dataset.cat.toLowerCase().includes(q) ? '' : 'none'; });
+  };
+  bar.appendChild(search);
+  const iconToggle = document.createElement('button');
+  iconToggle.textContent = state.settings.categoryIconOnly ? 'Icons+names' : 'Icons only';
+  iconToggle.onclick = () => buddy.saveSettings({ categoryIconOnly: !state.settings.categoryIconOnly });
+  bar.appendChild(iconToggle);
   (state.settings.tabCategories || []).forEach((c, i) => {
     const b = document.createElement('button');
-    b.textContent = c.icon + ' ' + c.name + ' ▾';
+    b.dataset.cat = c.name + ' ' + c.sites.map((x) => x.name).join(' ');
+    b.title = c.name;
+    b.textContent = state.settings.categoryIconOnly ? c.icon : c.icon + ' ' + c.name + ' ▾';
+    b.ondragover = (e) => e.preventDefault();
+    b.ondrop = (e) => {
+      e.preventDefault();
+      try {
+        const drag = JSON.parse(e.dataTransfer.getData('text/plain'));
+        const cats = JSON.parse(JSON.stringify(state.settings.tabCategories));
+        const [site] = cats[drag.from].sites.splice(drag.index, 1);
+        if (site) { cats[i].sites.push(site); buddy.saveSettings({ tabCategories: cats }); }
+      } catch {}
+    };
     b.onclick = () => { openCategory = openCategory === i ? -1 : i; renderCategoryDrop(); };
     bar.appendChild(b);
   });
@@ -426,6 +449,8 @@ function renderCategoryDrop() {
   c.sites.forEach((site, j) => {
     const b = document.createElement('button');
     b.textContent = site.name;
+    b.draggable = true;
+    b.ondragstart = (e) => e.dataTransfer.setData('text/plain', JSON.stringify({ from: openCategory, index: j }));
     b.onclick = () => {
       const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
       buddy.instanceTabNew(slot, site.url);
@@ -440,6 +465,21 @@ function renderCategoryDrop() {
     };
     drop.appendChild(b); drop.appendChild(x);
   });
+  const openAll = document.createElement('button');
+  openAll.textContent = 'Open all in this Muse';
+  openAll.onclick = () => {
+    const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
+    c.sites.forEach((site) => buddy.instanceTabNew(slot, site.url));
+    drop.hidden = true; openCategory = -1;
+  };
+  drop.appendChild(openAll);
+  const closeAll = document.createElement('button');
+  closeAll.textContent = 'Close all tabs in this Muse';
+  closeAll.onclick = () => {
+    const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
+    buddy.instanceTabsCloseAll(slot);
+  };
+  drop.appendChild(closeAll);
   const nameIn = document.createElement('input'); nameIn.placeholder = 'Site name';
   const urlIn = document.createElement('input'); urlIn.placeholder = 'https://example.com';
   const add = document.createElement('button'); add.textContent = '+ Add to ' + c.name;

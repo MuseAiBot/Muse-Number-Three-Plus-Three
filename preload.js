@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('buddy', {
   slideOffset: (v, persist) => ipcRenderer.send('slide-offset', v, persist),
   instanceTab: (i, index) => ipcRenderer.send('instance-tab', i, index),
   instanceTabClose: (i, index) => ipcRenderer.send('instance-tab-close', i, index),
+  instanceTabsCloseAll: (i) => ipcRenderer.send('instance-tabs-close-all', i),
   instanceTabNew: (i, url) => ipcRenderer.send('instance-tab-new', i, url),
   onInstanceTabsShow: (fn) => ipcRenderer.on('instance-tabs-show', (_e, i) => fn(i)),
   refreshAll: () => ipcRenderer.send('refresh-all'),

@@ -305,9 +305,13 @@ function openInstanceTab(i, url) {
   instanceActiveTab[i] = instanceTabs[i].length;
   activeSlot = i; lastSingleSlot = i; mode = 'muse';
   if (url) wc.loadURL(url);
-  layout(); pushState();
+  layout(); pushState(); persistInstanceTabs();
   send('instance-tabs-show', i);
   return tab;
+}
+function persistInstanceTabs() {
+  if (!settings) return;
+  settings = store.save({ instanceTabsSaved: instanceTabs.map((tabs) => tabs.map((t) => ({ url: t.url, title: t.title }))) });
 }
 function closeInstanceTab(i, index) {
   const tabs = instanceTabs[i];
@@ -315,7 +319,7 @@ function closeInstanceTab(i, index) {
   const [tab] = tabs.splice(index - 1, 1);
   removeView(tab.view);
   if (instanceActiveTab[i] >= index) instanceActiveTab[i] = Math.max(0, instanceActiveTab[i] - 1);
-  layout(); pushState();
+  layout(); pushState(); persistInstanceTabs();
 }
 // ---- Surf Fed tabs --------------------------------------------------------
 function openSurfTab(url, switchMode, pinned) {
@@ -641,6 +645,9 @@ function createWindow() {
     });
     addView(view);
     attachRouting(view.webContents, 'muse-slot', i);
+    const savedTabs = (settings.instanceTabsSaved && settings.instanceTabsSaved[i]) || [];
+    savedTabs.forEach((t) => { const tab = openInstanceTab(i, t.url); tab.title = t.title || tab.title; });
+    if (savedTabs.length) instanceActiveTab[i] = 0;
     view.webContents.on('did-finish-load', refreshChrome);
     view.webContents.on('did-fail-load', refreshChrome);
     const needed = !settings.lazyLoad ? true
@@ -822,6 +829,12 @@ ipcMain.on('instance-tab', (e, i, index) => {
 });
 ipcMain.on('instance-tab-close', (e, i, index) => { if (guard(e)) closeInstanceTab(i, Number(index)); });
 ipcMain.on('instance-tab-new', (e, i, url) => { if (guard(e) && instanceTabs[i]) openInstanceTab(i, url || 'https://www.google.com'); });
+ipcMain.on('instance-tabs-close-all', (e, i) => {
+  if (!guard(e) || !instanceTabs[i]) return;
+  instanceTabs[i].forEach((t) => removeView(t.view));
+  instanceTabs[i] = []; instanceActiveTab[i] = 0;
+  layout(); pushState(); persistInstanceTabs();
+});
 ipcMain.on('refresh-all', (e) => { if (guard(e)) refreshAllInstances(); });
 ipcMain.on('surf-new', (e, url) => { if (guard(e)) openSurfTab(url || 'https://www.google.com', true); });
 ipcMain.on('surf-activate', (e, i) => { if (guard(e) && surfTabs[i]) { activeSurf = i; mode = 'surf'; layout(); pushState(); } });

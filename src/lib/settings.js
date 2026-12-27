@@ -17,7 +17,7 @@ const DEFAULTS = {
   startOnLogin: false, minimizeToTray: true, notifications: true,
   downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: false, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], slideOrder: [0, 1, 2, 3, 4, 5], slideOffset: 0, lazyLoad: true, sleepSlots: [], keepAwakeSlots: [], surfTabs: [], activeSurfTab: 0,
-  bookmarks: [], history: [], downloads: [], sitePermissions: {},
+  bookmarks: [], history: [], downloads: [], sitePermissions: {}, categoryIconOnly: false, instanceTabsSaved: [[],[],[],[],[],[]],
   tabCategories: [
     { icon: '✉', name: 'Mail', sites: [
       { name: 'Gmail', url: 'https://mail.google.com/' },
@@ -125,6 +125,11 @@ function sanitize(raw) {
   for (const d of DEFAULTS.tabCategories) {
     if (!s.tabCategories.some((c) => c.name === d.name)) s.tabCategories.push(d);
   }
+  s.categoryIconOnly = s.categoryIconOnly === true;
+  s.instanceTabsSaved = Array.isArray(s.instanceTabsSaved)
+    ? [0,1,2,3,4,5].map((i) => Array.isArray(s.instanceTabsSaved[i])
+        ? s.instanceTabsSaved[i].filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 20).map(cleanEntry) : [])
+    : [[],[],[],[],[],[]];
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500).map(cleanEntry) : [];
   s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000).map(cleanEntry) : [];
   s.activeSurfTab = clamp(Math.trunc(s.activeSurfTab), 0, Math.max(0, s.surfTabs.length - 1), 0);

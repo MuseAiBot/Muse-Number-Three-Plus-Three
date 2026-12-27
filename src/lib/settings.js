@@ -51,6 +51,23 @@ const DEFAULTS = {
     { icon: '🎵', name: 'Music', sites: [] },
     { icon: '📺', name: 'Stream', sites: [] },
     { icon: '🐧', name: 'Linux', sites: [] },
+    { icon: '🎓', name: 'Education', sites: [
+      { name: 'StudentAid.gov', url: 'https://studentaid.gov/' } ] },
+    { icon: '🏦', name: 'Money', sites: [] },
+    { icon: '🏛', name: 'Government', sites: [] },
+    { icon: '⚖', name: 'Legal', sites: [] },
+    { icon: '🩸', name: 'Plasma', sites: [] },
+    { icon: '🚙', name: 'Driving gigs', sites: [] },
+    { icon: '🎬', name: 'Video', sites: [] },
+    { icon: '📰', name: 'News', sites: [] },
+    { icon: '🛡', name: 'Security', sites: [] },
+    { icon: '☁', name: 'Hosting', sites: [] },
+    { icon: '📦', name: 'Orders', sites: [] },
+    { icon: '🏠', name: 'Home', sites: [] },
+    { icon: '🗺', name: 'Maps', sites: [] },
+    { icon: '🎧', name: 'Audio', sites: [] },
+    { icon: '🖼', name: 'Images', sites: [] },
+    { icon: '📈', name: 'Analytics', sites: [] },
   ],
 };
 function clamp(n, lo, hi, fallback) {
@@ -105,6 +122,9 @@ function sanitize(raw) {
         sites: Array.isArray(c.sites) ? c.sites.filter((x) => x && /^https?:\/\//.test(x.url || '')).slice(0, 100).map(cleanEntry) : [],
       }))
     : DEFAULTS.tabCategories;
+  for (const d of DEFAULTS.tabCategories) {
+    if (!s.tabCategories.some((c) => c.name === d.name)) s.tabCategories.push(d);
+  }
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500).map(cleanEntry) : [];
   s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000).map(cleanEntry) : [];
   s.activeSurfTab = clamp(Math.trunc(s.activeSurfTab), 0, Math.max(0, s.surfTabs.length - 1), 0);

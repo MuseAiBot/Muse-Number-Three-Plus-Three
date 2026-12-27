@@ -398,7 +398,10 @@ function renderCategories() {
     const b = document.createElement('button');
     b.dataset.cat = c.name + ' ' + c.sites.map((x) => x.name).join(' ');
     b.title = c.name;
-    b.textContent = state.settings.categoryIconOnly ? c.icon : c.icon + ' ' + c.name + ' ▾';
+    const openCount = (state.instanceTabs || []).flat().filter((t) => {
+      try { const host = new URL(t.url).hostname; return c.sites.some((x) => { try { return new URL(x.url).hostname === host; } catch { return false; } }); } catch { return false; }
+    }).length;
+    b.textContent = (state.settings.categoryIconOnly ? c.icon : c.icon + ' ' + c.name + ' ▾') + (openCount ? ' (' + openCount + ' open)' : '');
     b.ondragover = (e) => e.preventDefault();
     b.ondrop = (e) => {
       e.preventDefault();

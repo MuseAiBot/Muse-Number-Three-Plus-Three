@@ -284,8 +284,8 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 #instance-tabs button.on { outline:1px solid var(--accent,#2dd4bf); }
 #instance-tabs-toggle { position:fixed; top:56px; right:10px; z-index:61; opacity:.85; }
 
-#category-bar { position:fixed; top:52px; left:0; right:0; z-index:59; display:flex; gap:4px; padding:4px 10px; background:var(--calm-panel,#14181f); border-bottom:1px solid var(--calm-line,#2c333d); overflow-x:auto; }
-#category-drop { position:fixed; top:88px; left:10px; z-index:62; min-width:260px; max-height:60vh; overflow:auto; background:var(--calm-panel,#14181f); border:1px solid var(--calm-line,#2c333d); border-radius:10px; padding:8px; }
+#category-bar { display:flex; gap:4px; padding:4px 0; overflow-x:auto; }
+#category-drop { position:fixed; bottom:150px; left:10px; z-index:62; min-width:260px; max-height:60vh; overflow:auto; background:var(--calm-panel,#14181f); border:1px solid var(--calm-line,#2c333d); border-radius:10px; padding:8px; }
 #category-drop[hidden] { display:none; }
 #category-drop button { display:block; width:100%; text-align:left; margin:2px 0; }
 #category-drop input { width:100%; margin:4px 0; }

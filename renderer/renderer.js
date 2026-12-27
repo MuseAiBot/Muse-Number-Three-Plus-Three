@@ -460,6 +460,7 @@ function renderCategoryDrop() {
       drop.hidden = true; openCategory = -1;
     };
     const x = document.createElement('button');
+    x.style.display = window._catEdit ? '' : 'none';
     x.textContent = '× Remove ' + site.name;
     x.onclick = () => {
       const cats = JSON.parse(JSON.stringify(state.settings.tabCategories));
@@ -468,6 +469,10 @@ function renderCategoryDrop() {
     };
     drop.appendChild(b); drop.appendChild(x);
   });
+  const editToggle = document.createElement('button');
+  editToggle.textContent = window._catEdit ? 'Done editing' : 'Edit';
+  editToggle.onclick = () => { window._catEdit = !window._catEdit; renderCategoryDrop(); };
+  drop.appendChild(editToggle);
   const openAll = document.createElement('button');
   openAll.textContent = 'Open all in this Muse';
   openAll.onclick = () => {
@@ -494,6 +499,7 @@ function renderCategoryDrop() {
     cats[openCategory].sites.push({ name: nameIn.value.trim() || url, url });
     buddy.saveSettings({ tabCategories: cats });
   };
+  [nameIn, urlIn, add].forEach((el) => { el.style.display = window._catEdit ? '' : 'none'; });
   drop.appendChild(nameIn); drop.appendChild(urlIn); drop.appendChild(add);
   const iconIn = document.createElement('input'); iconIn.placeholder = 'Change emoji, paste from getemoji.com'; iconIn.maxLength = 4; iconIn.value = c.icon;
   const renameIn = document.createElement('input'); renameIn.placeholder = 'Rename category'; renameIn.value = c.name;
@@ -511,6 +517,7 @@ function renderCategoryDrop() {
     buddy.saveSettings({ tabCategories: cats });
     openCategory = -1; drop.hidden = true;
   };
+  [iconIn, renameIn, saveCat, delCat].forEach((el) => { el.style.display = window._catEdit ? '' : 'none'; });
   drop.appendChild(iconIn); drop.appendChild(renameIn); drop.appendChild(saveCat); drop.appendChild(delCat);
   drop.hidden = false;
 }

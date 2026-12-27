@@ -18,6 +18,40 @@ const DEFAULTS = {
   downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: true, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], slideOrder: [0, 1, 2, 3, 4, 5], slideOffset: 0, lazyLoad: true, sleepSlots: [], keepAwakeSlots: [], surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
+  tabCategories: [
+    { icon: '✉', name: 'Mail', sites: [
+      { name: 'Gmail', url: 'https://mail.google.com/' },
+      { name: 'Proton Mail', url: 'https://mail.proton.me/' },
+      { name: 'Outlook', url: 'https://outlook.live.com/mail/' },
+      { name: 'Yahoo Mail', url: 'https://mail.yahoo.com/' },
+      { name: 'iCloud Mail', url: 'https://www.icloud.com/mail' } ] },
+    { icon: '🤖', name: 'AI chats', sites: [
+      { name: 'Muse', url: 'https://muse.ai/' },
+      { name: 'Meta AI', url: 'https://www.meta.ai/' },
+      { name: 'ChatGPT', url: 'https://chatgpt.com/' },
+      { name: 'Claude', url: 'https://claude.ai/' },
+      { name: 'Gemini', url: 'https://gemini.google.com/' },
+      { name: 'Grok', url: 'https://grok.com/' },
+      { name: 'DeepSeek', url: 'https://chat.deepseek.com/' },
+      { name: 'Perplexity', url: 'https://www.perplexity.ai/' } ] },
+    { icon: '💰', name: 'Invest', sites: [] },
+    { icon: '🚗', name: 'Car', sites: [] },
+    { icon: '📱', name: 'Phone', sites: [] },
+    { icon: '🛒', name: 'Shop', sites: [] },
+    { icon: '✂', name: 'Editors', sites: [] },
+    { icon: '👥', name: 'Social', sites: [] },
+    { icon: '📄', name: 'Docs', sites: [] },
+    { icon: '🗄', name: 'Storage', sites: [] },
+    { icon: '📣', name: 'Ads', sites: [] },
+    { icon: '🏷', name: 'Seller', sites: [] },
+    { icon: '📚', name: 'Books', sites: [] },
+    { icon: '💻', name: 'Code', sites: [] },
+    { icon: '🎮', name: 'Game', sites: [] },
+    { icon: '💼', name: 'Business', sites: [] },
+    { icon: '🎵', name: 'Music', sites: [] },
+    { icon: '📺', name: 'Stream', sites: [] },
+    { icon: '🐧', name: 'Linux', sites: [] },
+  ],
 };
 function clamp(n, lo, hi, fallback) {
   const v = Number(n); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
@@ -65,6 +99,12 @@ function sanitize(raw) {
   s.keepDisplayAwake = s.keepDisplayAwake === true;
   const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.url).slice(0, 200), ...(e.pinned ? { pinned: true } : {}) });
   s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) : [];
+  s.tabCategories = Array.isArray(s.tabCategories) && s.tabCategories.length
+    ? s.tabCategories.slice(0, 40).map((c) => ({
+        icon: String(c.icon || '•').slice(0, 4), name: String(c.name || 'Category').slice(0, 40),
+        sites: Array.isArray(c.sites) ? c.sites.filter((x) => x && /^https?:\/\//.test(x.url || '')).slice(0, 100).map(cleanEntry) : [],
+      }))
+    : DEFAULTS.tabCategories;
   s.bookmarks = Array.isArray(s.bookmarks) ? s.bookmarks.filter((b) => b && /^https?:\/\//.test(b.url || '')).slice(0, 500).map(cleanEntry) : [];
   s.history = Array.isArray(s.history) ? s.history.filter((h) => h && /^https?:\/\//.test(h.url || '')).slice(0, 1000).map(cleanEntry) : [];
   s.activeSurfTab = clamp(Math.trunc(s.activeSurfTab), 0, Math.max(0, s.surfTabs.length - 1), 0);

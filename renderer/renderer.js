@@ -382,6 +382,58 @@ $('instance-tabs-toggle').onclick = () => {
   else { bar.hidden = true; clearTimeout(instanceTabsTimer); }
 };
 buddy.onInstanceTabsShow(() => { renderInstanceTabs(); showInstanceTabs(); });
+let openCategory = -1;
+function renderCategories() {
+  if (!state) return;
+  const bar = $('category-bar'); bar.innerHTML = '';
+  (state.settings.tabCategories || []).forEach((c, i) => {
+    const b = document.createElement('button');
+    b.textContent = c.icon + ' ' + c.name + ' ▾';
+    b.onclick = () => { openCategory = openCategory === i ? -1 : i; renderCategoryDrop(); };
+    bar.appendChild(b);
+  });
+}
+function renderCategoryDrop() {
+  const drop = $('category-drop');
+  if (openCategory < 0 || !state) { drop.hidden = true; return; }
+  const c = state.settings.tabCategories[openCategory];
+  drop.innerHTML = '';
+  const head = document.createElement('div');
+  head.textContent = c.icon + ' ' + c.name + ', click opens in this Muse';
+  drop.appendChild(head);
+  c.sites.forEach((site, j) => {
+    const b = document.createElement('button');
+    b.textContent = site.name;
+    b.onclick = () => {
+      const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
+      buddy.instanceTabNew(slot, site.url);
+      drop.hidden = true; openCategory = -1;
+    };
+    const x = document.createElement('button');
+    x.textContent = '× Remove ' + site.name;
+    x.onclick = () => {
+      const cats = JSON.parse(JSON.stringify(state.settings.tabCategories));
+      cats[openCategory].sites.splice(j, 1);
+      buddy.saveSettings({ tabCategories: cats });
+    };
+    drop.appendChild(b); drop.appendChild(x);
+  });
+  const nameIn = document.createElement('input'); nameIn.placeholder = 'Site name';
+  const urlIn = document.createElement('input'); urlIn.placeholder = 'https://example.com';
+  const add = document.createElement('button'); add.textContent = '+ Add to ' + c.name;
+  add.onclick = () => {
+    let url = urlIn.value.trim();
+    if (url && !/^https?:\/\//.test(url)) url = 'https://' + url;
+    if (!url) return;
+    const cats = JSON.parse(JSON.stringify(state.settings.tabCategories));
+    cats[openCategory].sites.push({ name: nameIn.value.trim() || url, url });
+    buddy.saveSettings({ tabCategories: cats });
+  };
+  drop.appendChild(nameIn); drop.appendChild(urlIn); drop.appendChild(add);
+  drop.hidden = false;
+}
+const renderCategoriesBase = render;
+render = function (s) { renderCategoriesBase(s); renderCategories(); if (openCategory >= 0) renderCategoryDrop(); };
 buddy.onEmergencyStop(() => { try { ttsSend({ action: 'stop' }); } catch {}
   stopDictation();
   if ('speechSynthesis' in window) speechSynthesis.cancel();

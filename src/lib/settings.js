@@ -15,7 +15,7 @@ const DEFAULTS = {
   adBlock: true, darkReader: false, cookieDismiss: false,
   historyRetention: 'keep',
   startOnLogin: false, minimizeToTray: true, notifications: true,
-  downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: true, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
+  downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: false, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], slideOrder: [0, 1, 2, 3, 4, 5], slideOffset: 0, lazyLoad: true, sleepSlots: [], keepAwakeSlots: [], surfTabs: [], activeSurfTab: 0,
   bookmarks: [], history: [], downloads: [], sitePermissions: {},
   tabCategories: [
@@ -112,7 +112,7 @@ function sanitize(raw) {
   if (!['midnight', 'fed-red', 'cyberpunk', 'matrix', 'vaporwave', 'ocean', 'royal-gold', 'toxic', 'blood-moon', 'arctic', 'rainbow-riot', 'sunset-drive', 'candy-arcade'].includes(s.theme)) s.theme = 'midnight';
   s.uiEffects = s.uiEffects !== false;
   s.keepAwake = s.keepAwake !== false;
-  s.presencePulse = s.presencePulse !== false;
+  s.presencePulse = false;
   s.keepDisplayAwake = s.keepDisplayAwake === true;
   const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.url).slice(0, 200), ...(e.pinned ? { pinned: true } : {}) });
   s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) : [];

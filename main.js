@@ -132,13 +132,7 @@ function layout() {
   surfTabs.forEach((t, i) => {
     let show = mode === 'surf' && i === activeSurf;
     let bounds = show ? b : hidden;
-    if (mode === 'surf' && settings && settings.splitView && surfTabs.length > 1) {
-      const second = (activeSurf + 1) % surfTabs.length;
-      const gap = 4, w = Math.max(0, Math.floor((b.width - gap) / 2));
-      if (i === activeSurf) { show = true; bounds = { x: b.x, y: b.y, width: w, height: b.height }; }
-      if (i === second) { show = true; bounds = { x: b.x + w + gap, y: b.y, width: w, height: b.height }; }
-    }
-    t.view.setBounds(bounds);
+      t.view.setBounds(bounds);
     if (t.view.setVisible) t.view.setVisible(show);
   });
   if (socialView) {

@@ -326,15 +326,12 @@ function render(s) {
     if (active && document.activeElement !== $('address')) $('address').value = active.url;
   }
   document.body.className = document.body.className.replace(/tab-anim-\w+/g, '').trim();
-  document.body.classList.add('tab-anim-' + (s.settings.tabAnimation || 'glow'));
   const set = s.settings;
   if (document.activeElement !== $('tts-rate')) $('tts-rate').value = set.ttsRate;
   const activeTab = s.surfTabs[s.activeSurf];
   const readerOn = !!(activeTab && activeTab.reader);
   $('reader').textContent = readerOn ? 'Undo reader' : 'Reader';
   $('reader').classList.toggle('is-on', readerOn);
-  $('split').classList.toggle('is-on', !!s.settings.splitView);
-  $('split').textContent = s.settings.splitView ? 'Unsplit' : 'Split';
   if (openPanelName === 'downloads' || openPanelName === 'library') renderPanel();
   if (openPanelName === 'settings' && !$('panel').contains(document.activeElement)) renderPanel();
   syncSidebars();
@@ -550,17 +547,6 @@ $('nav-reload').onclick = () => buddy.surfNav('reload');
 $('nav-home').onclick = () => buddy.surfNav('home');
 $('bookmark').onclick = () => buddy.bookmarkCurrent();
 $('reader').onclick = () => buddy.reader();
-$('split').onclick = () => buddy.saveSettings({ splitView: !(state && state.settings.splitView) });
-$('shot').onclick = async () => {
-  const r = await buddy.screenshot();
-  if (r.error) return notice(r.error);
-  if (!state) return notice('Still loading, try again in a second.');
-  if (state.settings.noteTabs.length >= 20) return notice('Screenshot saved to ' + r.path + ' but notepad is full at 20 tabs.');
-  const noteTabs = [...state.settings.noteTabs, { id: 'note-' + Date.now(), title: r.title, body: r.body }];
-  buddy.saveSettings({ noteTabs, activeNoteTab: noteTabs.length - 1, rightBar: true });
-  $('rightbar').hidden = false; sidebarWidths();
-  notice('Screenshot saved and clipped into a new note tab. Image copied too.');
-};
 async function applyZoom(delta) { const pct = await buddy.zoom(delta); if (pct) $('zoom-reset').textContent = pct + '%'; }
 $('zoom-in').onclick = () => applyZoom(0.5);
 $('zoom-out').onclick = () => applyZoom(-0.5);
@@ -864,14 +850,9 @@ const PALETTE_COMMANDS = [
   ['Keep Muses Awake on', () => buddy.saveSettings({ keepAwake: true })],
   ['Keep Muses Awake off', () => buddy.saveSettings({ keepAwake: false })],
   ...THEMES.map(([id, name]) => ['Theme ' + name, () => setTheme(id, true)]),
-  ['Access health check', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); runHealthCheck(); }],
   ['Reader on or off', () => { buddy.setMode('surf'); buddy.reader(); }],
-  ['Split view on or off', () => { buddy.setMode('surf'); $('split').click(); }],
-  ['Screenshot to notepad', () => $('shot').click()],
   ['Open notepad extensions bar', () => { $('rightbar').hidden = false; buddy.saveSettings({ rightBar: true }); sidebarWidths(); syncSidebars(); }],
-  ['Left bar on or off', () => $('left-toggle').click()],
   ['Pin or unpin current Surf Fed tab', () => { if (state && state.mode === 'surf') buddy.surfPin(state.activeSurf); }],
-  ['Surf Fed sites dropdown', () => { if (!sitesOpen) $('sites-toggle').click(); }],
   ['Test text to speech', () => speak('Git Fed, text to speech is working.')],
   ['Slide bars down or up', () => $('chrome-toggle').click()],
   ['Settings', () => togglePanel('settings')],
@@ -1028,20 +1009,6 @@ function renderSites() {
     renderSites();
   });
 }
-$('sites-toggle').onclick = () => {
-  sitesOpen = !sitesOpen;
-  const bar = $('leftbar');
-  bar.classList.toggle('sites-open', sitesOpen);
-  if (sitesOpen) {
-    bar.hidden = false;
-    renderSites();
-    sidebarWidths();
-    const search = $('site-search'); if (search) search.focus();
-  } else {
-    bar.hidden = !state.settings.leftBar;
-    sidebarWidths(); syncSidebars();
-  }
-};
 
 let notesSaveTimer = null;
 function renderPoster() {
@@ -1109,31 +1076,12 @@ function renderRightBar() {
     <div class="row"><span>Save to computer:</span>
       <button data-notes-save="txt">Text</button>
       <button data-notes-save="md">Markdown</button>
-      <button data-notes-save="pdf">PDF</button>
       <button id="notes-save-all">All tabs as text</button></div>
-    <div class="row"><span>Import into a new note tab:</span><button id="notes-import">Import text or PDF</button></div>
+    <div class="row"><span>Import into a new note tab:</span><button id="notes-import">Import text</button></div>
     <h2 style="margin-top:16px">Surf Fed extensions</h2>
     ${check('adBlock', 'Ad and tracker blocker')}
-    ${check('darkReader', 'Dark reader')}
-    ${check('cookieDismiss', 'Cookie banner dismissal (clicks accept)')}
     <div class="row"><span>Reader view lives on the top bar and toggles off with Undo reader or Esc.</span></div>
-    <h2 style="margin-top:16px">Access health</h2>
-    <div id="health-list"><div class="row"><span>Not checked yet this session.</span></div></div>
-    <div class="row"><button id="health-run">Check access now</button></div>
-    <h2 style="margin-top:16px">Poster approvals</h2>
-    <div id="poster-list"></div>
-    <div class="row"><input id="poster-title" type="text" placeholder="Post title" style="flex:1"></div>
-    <textarea id="poster-body" placeholder="Post text waiting for your approval" style="width:100%;height:70px"></textarea>
-    <div class="row"><input id="poster-platforms" type="text" placeholder="Platforms, e.g. Bluesky, Whop" style="flex:1">
-      <button id="poster-add">Queue post</button></div>
-    <div class="row"><span>Approving marks it approved in the app. Posting itself still runs through your Poster pipeline, nothing posts from here by itself.</span></div>
-    <h2 style="margin-top:16px">Relay inbox</h2>
-    <div id="relay-list"></div>
-    <div class="row"><input id="relay-from" type="text" placeholder="From, e.g. muse2" style="flex:1"></div>
-    <textarea id="relay-body" placeholder="Paste a relay message here to keep it in the app" style="width:100%;height:60px"></textarea>
-    <div class="row"><button id="relay-add">Add to inbox</button><button id="relay-clear-read">Clear read</button></div>
-    <h2 style="margin-top:16px">Agent and job control</h2>
-    <div class="row"><span>Mode: ${esc(state.mode)} | Active: ${esc(state.slots[state.activeSlot] ? state.slots[state.activeSlot].label : 'All Muses')} | Surf tabs: ${state.surfTabs.length} | Downloads running: ${state.downloads.filter((d) => d.state === 'downloading').length} | Blocked trackers: ${state.adStats.blocked}</span></div>
+    <h2 style="margin-top:16px">Emergency stop</h2>
     <div class="row"><button id="emergency-stop" style="background:#7f1d1d;color:#fff;font-weight:800">EMERGENCY STOP</button></div>
     <div class="row"><span>Stops dictation, reading aloud, and running downloads in this app right now.</span></div>
     <h2 style="margin-top:16px">Authenticator vault</h2>
@@ -1223,24 +1171,6 @@ function renderRightBar() {
     notice(r.error || 'Authenticator added.');
     renderVault();
   };
-  $('poster-add').onclick = () => {
-    const title = $('poster-title').value.trim(), body = $('poster-body').value.trim();
-    if (!title && !body) return notice('Poster queue needs a title or text.');
-    const posterQueue = [...state.settings.posterQueue,
-      { id: 'post-' + Date.now(), title: title || 'Untitled post', body, platforms: $('poster-platforms').value.trim(), status: 'waiting' }];
-    buddy.saveSettings({ posterQueue });
-    notice('Queued for approval.');
-  };
-  $('relay-add').onclick = () => {
-    const body = $('relay-body').value.trim();
-    if (!body) return notice('Relay inbox needs a message.');
-    const relayInbox = [{ id: 'msg-' + Date.now(), from: $('relay-from').value.trim() || 'unknown', body, at: new Date().toISOString(), read: false },
-      ...state.settings.relayInbox];
-    buddy.saveSettings({ relayInbox });
-    notice('Added to relay inbox.');
-  };
-  $('relay-clear-read').onclick = () => buddy.saveSettings({ relayInbox: state.settings.relayInbox.filter((m) => !m.read) });
-  $('health-run').onclick = runHealthCheck;
   if (lastHealth) renderHealth(lastHealth);
 }
 let lastHealth = null;
@@ -1257,11 +1187,6 @@ async function runHealthCheck() {
   lastHealth = await buddy.healthCheck();
   renderHealth(lastHealth);
 }
-$('left-toggle').onclick = () => {
-  $('leftbar').hidden = !$('leftbar').hidden;
-  buddy.saveSettings({ leftBar: !$('leftbar').hidden });
-  sidebarWidths(); syncSidebars();
-};
 $('right-toggle').onclick = () => {
   $('rightbar').hidden = !$('rightbar').hidden;
   if (openPanelName) $('panel').style.right = $('rightbar').hidden ? '0' : $('rightbar').offsetWidth + 'px';

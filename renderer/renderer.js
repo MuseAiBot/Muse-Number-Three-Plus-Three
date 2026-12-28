@@ -310,12 +310,13 @@ function render(s) {
         b.append(faviconImg(tab.url), pin, label);
       } else {
         const close = document.createElement('span');
-        close.className = 'close'; close.textContent = 'x'; close.title = 'Close tab';
+        close.className = 'close big-close'; close.textContent = '\u2715'; close.title = 'Close tab (middle-click or Ctrl+W also closes)';
         close.onclick = (e) => { e.stopPropagation(); buddy.surfClose(i); };
         b.append(faviconImg(tab.url), label, pin, close);
       }
       b.oncontextmenu = (e) => { e.preventDefault(); buddy.surfPin(i); };
       b.onclick = () => buddy.surfActivate(i);
+      b.onauxclick = (e) => { if (e.button === 1 && !tab.pinned) { e.preventDefault(); buddy.surfClose(i); } };
       bar.appendChild(b);
     });
     const add = document.createElement('button');
@@ -1406,3 +1407,38 @@ function showNextPermission() {
   $('perm-allow').onclick = () => answer(true);
   $('perm-deny').onclick = () => answer(false);
 }
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'w' && state && state.mode === 'surf') {
+    e.preventDefault(); buddy.surfClose(state.activeSurf);
+  }
+});
+function applyBottomLayout() {
+  if (!state) return;
+  const st = state.settings;
+  const voice = $('voice-row'), tts = $('tts-row'), cats = $('category-bar'), tabs = $('tabbar');
+  const bar = $('bottombar');
+  bar.style.display = 'flex'; bar.style.flexDirection = 'column';
+  const voiceOrder = st.bottomSwap ? 5 : 1;
+  const tabsOrder = st.bottomSwap ? 1 : 5;
+  voice.style.order = voiceOrder; tts.style.order = voiceOrder + 1;
+  cats.style.order = tabsOrder; tabs.style.order = tabsOrder + 1;
+  voice.style.display = st.voiceCollapsed ? 'none' : '';
+  tts.style.display = st.voiceCollapsed ? 'none' : '';
+  cats.style.display = st.tabsCollapsed ? 'none' : '';
+  tabs.style.display = st.tabsCollapsed ? 'none' : '';
+  let ctl = $('bottom-layout-controls');
+  if (!ctl) {
+    ctl = document.createElement('div'); ctl.id = 'bottom-layout-controls';
+    bar.appendChild(ctl);
+  }
+  ctl.style.order = 9;
+  ctl.innerHTML = '';
+  const mk = (label, title, fn) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.onclick = fn; ctl.appendChild(b); };
+  mk(st.bottomSwap ? 'Tabs above dictate: on' : 'Swap dictate and tabs', 'Switch places: dictate row and category/tab rows trade spots', () => buddy.saveSettings({ bottomSwap: !state.settings.bottomSwap }));
+  mk(st.voiceCollapsed ? 'Show dictate' : 'Hide dictate', 'Collapse the dictate row only', () => buddy.saveSettings({ voiceCollapsed: !state.settings.voiceCollapsed }));
+  mk(st.tabsCollapsed ? 'Show tabs' : 'Hide tabs', 'Collapse the category and Muse tab rows only', () => buddy.saveSettings({ tabsCollapsed: !state.settings.tabsCollapsed }));
+  reportChromeHeight();
+}
+const _renderBaseLayout = render;
+render = function (s) { _renderBaseLayout(s); applyBottomLayout(); };

@@ -52,6 +52,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
+let userActivated = false;
 let slotViews = [], slotLoaded = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, gitfedView = null, mailApi = null, mailUnread = 0;
 let instanceTabs = [[], [], [], [], [], []], instanceActiveTab = [0, 0, 0, 0, 0, 0]; // per Muse: 0 = Muse itself, 1.. = extra tabs in that instance
 const GITFED_URL = 'https://git-fed-embed.fedos.workers.dev/';
@@ -91,6 +92,7 @@ function viewBounds() {
   return { x: leftW, y: TOP_H, width: Math.max(0, w - leftW - rightW - panelW), height: Math.max(0, h - TOP_H - BOTTOM_H) };
 }
 function ensureLoaded(i) {
+  if (!userActivated) return;
   if (slotLoaded[i] || !slotViews[i]) return;
   if (settings && settings.sleepSlots && settings.sleepSlots.includes(i)) return;
   slotLoaded[i] = true;
@@ -306,11 +308,11 @@ function addBookmark(url, title) {
 // Links opened inside a Muse open as tabs inside that same instance, same
 // session, shown in an auto-hiding dropdown tab bar at the top. Surf Fed is
 // no longer where Muse links land.
-function openInstanceTab(i, url) {
+function openInstanceTab(i, url, lazy) {
   const view = new ViewClass({
     webPreferences: { partition: SLOTS[i].partition, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
-  const tab = { id: nextTabId++, view, title: 'New tab', url: url || 'about:blank' };
+  const tab = { id: nextTabId++, view, title: 'New tab', url: url || 'about:blank', lazy: !!lazy };
   instanceTabs[i].push(tab);
   addView(view);
   attachRouting(view.webContents, 'muse-slot', i);
@@ -320,7 +322,7 @@ function openInstanceTab(i, url) {
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; pushState(); });
   instanceActiveTab[i] = instanceTabs[i].length;
   activeSlot = i; lastSingleSlot = i; mode = 'muse';
-  if (url) wc.loadURL(url);
+  if (url && !lazy) wc.loadURL(url);
   layout(); pushState(); persistInstanceTabs();
   send('instance-tabs-show', i);
   return tab;
@@ -367,7 +369,7 @@ function openSurfTab(url, switchMode, pinned) {
   });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; pushState(); });
   activeSurf = surfTabs.length - 1;
-  if (url) wc.loadURL(url);
+  if (url && !lazy) wc.loadURL(url);
   if (switchMode) setMode('surf'); else { layout(); pushState(); }
   return tab;
 }
@@ -678,11 +680,11 @@ function createWindow() {
     addView(view);
     attachRouting(view.webContents, 'muse-slot', i);
     const savedTabs = (savedInstanceTabsSnapshot[i]) || [];
-    savedTabs.forEach((t) => { const tab = openInstanceTab(i, t.url); tab.title = t.title || tab.title; });
+    savedTabs.forEach((t) => { const tab = openInstanceTab(i, t.url, true); tab.title = t.title || tab.title; });
     if (savedTabs.length) instanceActiveTab[i] = 0;
     view.webContents.on('did-finish-load', refreshChrome);
     view.webContents.on('did-fail-load', refreshChrome);
-    const needed = !settings.lazyLoad ? true
+    const needed = false ? true
       : mode !== 'muse' ? false
       : activeSlot === ALL_SLOT ? settings.allSet.includes(i)
       : activeSlot === SLIDE_SLOT ? settings.slideOrder.slice(Math.floor(settings.slideOffset || 0), Math.ceil(settings.slideOffset || 0) + 3).includes(i)
@@ -819,8 +821,8 @@ let ttsVoicesWaiter = null;
 // ---- IPC (sender validated: app chrome only) --------------------------------
 function guard(event) { return win && event.sender === win.webContents; }
 ipcMain.handle('get-state', (e) => guard(e) ? statePayload() : null);
-ipcMain.on('set-mode', (e, m) => { if (guard(e)) setMode(m); });
-ipcMain.on('switch-slot', (e, i) => { if (Number.isInteger(i) && i < 6) lastActiveAt[i] = Date.now();
+ipcMain.on('set-mode', (e, m) => { if (guard(e)) { userActivated = true; setMode(m); } });
+ipcMain.on('switch-slot', (e, i) => { userActivated = true; if (Number.isInteger(i) && i < 6) lastActiveAt[i] = Date.now();
   if (guard(e) && Number.isInteger(i) && i >= 0 && i <= SLIDE_SLOT) {
     activeSlot = i; if (i < ALL_SLOT) lastSingleSlot = i;
     if (i < ALL_SLOT && (settings.sleepSlots || []).includes(i)) {
@@ -859,7 +861,10 @@ ipcMain.on('slide-offset', (e, offset, persist) => {
 });
 ipcMain.on('instance-tab', (e, i, index) => {
   if (!guard(e) || !instanceTabs[i]) return;
+  userActivated = true;
   instanceActiveTab[i] = Math.max(0, Math.min(instanceTabs[i].length, Number(index) || 0));
+  const lt = instanceTabs[i][instanceActiveTab[i] - 1];
+  if (lt && lt.lazy) { lt.lazy = false; lt.view.webContents.loadURL(lt.url); }
   activeSlot = i; lastSingleSlot = i; mode = 'muse'; layout(); pushState();
 });
 ipcMain.on('instance-tab-close', (e, i, index) => { if (guard(e)) closeInstanceTab(i, Number(index)); });

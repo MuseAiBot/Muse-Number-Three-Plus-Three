@@ -327,7 +327,7 @@ function render(s) {
   }
   document.body.className = document.body.className.replace(/tab-anim-\w+/g, '').trim();
   const set = s.settings;
-  if (document.activeElement !== $('tts-rate')) ($('tts-rate') || {}).value = set.ttsRate;
+  
   const activeTab = s.surfTabs[s.activeSurf];
   const readerOn = !!(activeTab && activeTab.reader);
   $('reader').textContent = readerOn ? 'Undo reader' : 'Reader';
@@ -630,16 +630,16 @@ $('nav-reload').onclick = () => buddy.surfNav('reload');
 $('nav-home').onclick = () => buddy.surfNav('home');
 $('bookmark').onclick = () => buddy.bookmarkCurrent();
 $('reader').onclick = () => buddy.reader();
-async function applyZoom(delta) { const pct = await buddy.zoom(delta); if (pct) ($('zoom-reset') || {}).textContent = pct + '%'; }
-($('zoom-in') || {}).onclick = () => applyZoom(0.5);
-($('zoom-out') || {}).onclick = () => applyZoom(-0.5);
-($('zoom-reset') || {}).onclick = () => applyZoom(0);
+async function applyZoom(delta) { await buddy.zoom(delta); }
+
+
+
 $('address').addEventListener('keydown', async (e) => {
   if (e.key !== 'Enter') return;
   const r = await buddy.surfGo($('address').value);
   if (r && r.error) notice(r.error);
 });
-($('find') || {}).addEventListener('input', (e) => e.target.value ? buddy.find(e.target.value) : buddy.findStop());
+$('find')?.addEventListener('input', (e) => e.target.value ? buddy.find(e.target.value) : buddy.findStop());
 document.addEventListener('keydown', (e) => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement && document.activeElement.tagName || '');
   if (!typing && (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r'))) {
@@ -691,8 +691,8 @@ async function speak(text) {
   // Windows SAPI first: proven synthesis path. speechSynthesis is fallback.
   try {
     const res = await buddy.ttsSpeak(clean, {
-      voice: ($('tts-voice') || {}).value,
-      rate: Number(($('tts-rate') || {}).value) || 1,
+      voice: $('tts-voice')?.value,
+      rate: Number($('tts-rate')?.value) || 1,
       volume: state ? state.settings.ttsVolume : 1,
     });
     if (res && res.ok) { $('voice-state').textContent = 'Reading aloud'; return; }
@@ -712,9 +712,9 @@ async function speak(text) {
   let finished = 0, failed = false;
   chunks.forEach((chunk) => {
     const u = new SpeechSynthesisUtterance(chunk.trim());
-    const voice = voices.find((v) => v.name === ($('tts-voice') || {}).value);
+    const voice = voices.find((v) => v.name === $('tts-voice')?.value);
     if (voice) u.voice = voice;
-    u.rate = Number(($('tts-rate') || {}).value) || 1;
+    u.rate = Number($('tts-rate')?.value) || 1;
     if (state) { u.pitch = state.settings.ttsPitch; u.volume = state.settings.ttsVolume; }
     u.onstart = () => { $('voice-state').textContent = 'Reading aloud'; };
     u.onend = () => {
@@ -731,22 +731,16 @@ async function speak(text) {
   });
 }
 $('read').onclick = async () => speak(await buddy.readTarget());
-($('tts-test') || {}).onclick = () => speak('Git Fed, text to speech is working. Muse Number Three Plus Three can read to you.');
+
 let ttsPaused = false;
-($('tts-pause') || {}).onclick = () => {
-  ttsPaused = !ttsPaused;
-  buddy.ttsControl(ttsPaused ? 'pause' : 'resume');
-  if ('speechSynthesis' in window) { if (ttsPaused) speechSynthesis.pause(); else speechSynthesis.resume(); }
-  ($('tts-pause') || {}).textContent = ttsPaused ? 'Resume' : 'Pause';
-};
 $('tts-stop').onclick = () => {
-  ttsPaused = false; ($('tts-pause') || {}).textContent = 'Pause';
+  ttsPaused = false; 
   buddy.ttsControl('stop');
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   $('voice-state').textContent = 'Mic off';
 };
-($('tts-voice') || {}).onchange = (e) => buddy.saveSettings({ ttsVoice: e.target.value });
-($('tts-rate') || {}).onchange = (e) => buddy.saveSettings({ ttsRate: Number(e.target.value) });
+
+
 buddy.onReadText(speak);
 
 // ---- Dictation ---------------------------------------------------------------

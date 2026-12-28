@@ -444,6 +444,18 @@ function setupSessions() {
     callback(permission === 'media' && (!details.mediaTypes || details.mediaTypes.includes('audio')));
   });
   const surf = session.fromPartition(SURF_PARTITION);
+  surf.setPermissionCheckHandler((_wc, permission, requestingOrigin) => {
+    if (!['media', 'notifications', 'geolocation'].includes(permission)) return false;
+    const saved = (settings.sitePermissions || {})[requestingOrigin + '|' + permission];
+    return saved !== undefined ? !!saved : permission === 'media';
+  });
+  for (const part of SLOTS.map((x) => x.partition)) {
+    try {
+      const ses = session.fromPartition(part);
+      ses.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'notifications');
+      ses.setPermissionRequestHandler((_wc, permission, callback) => callback(permission === 'media' || permission === 'notifications'));
+    } catch {}
+  }
   surf.setPermissionRequestHandler((wc, permission, callback) => {
     if (!['media', 'notifications', 'geolocation'].includes(permission)) return callback(false);
     const origin = (() => { try { return new URL(wc.getURL()).origin; } catch { return 'This site'; } })();

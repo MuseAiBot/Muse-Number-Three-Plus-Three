@@ -76,7 +76,7 @@ function reportChromeHeight() {
   const hidden = document.body.classList.contains('bars-hidden');
   const h = hidden
     ? ['notice', 'permission', 'palette'].reduce((sum, id) => sum + ($(id).hidden ? 0 : $(id).offsetHeight + 8), 0)
-    : $('bottombar').offsetHeight;
+    : $('bottombar').offsetHeight + (($('category-drop') && !$('category-drop').hidden) ? $('category-drop').offsetHeight + 8 : 0);
   document.documentElement.style.setProperty('--bottom-h', h + 'px');
   buddy.chromeHeight(h);
 }
@@ -385,7 +385,7 @@ function renderCategories() {
   const bar = $('category-bar'); bar.innerHTML = '';
   clearTimeout(window._catHideTimer);
   bar.style.display = '';
-  window._catHideTimer = setTimeout(() => { if (!window._catPinned) { bar.style.display = 'none'; if (window.reportChromeHeight) reportChromeHeight(); } }, 10000);
+  window._catPinned = window._catPinned !== false;
   bar.onmouseenter = () => clearTimeout(window._catHideTimer);
   const pinBtn = document.createElement('button');
   pinBtn.textContent = window._catPinned ? 'Unpin bar' : 'Pin bar';
@@ -473,7 +473,7 @@ function renderCategoryDrop() {
       openCategory = cats.length - 1;
     };
     drop.appendChild(iconIn); drop.appendChild(nameIn); drop.appendChild(create);
-    drop.hidden = false;
+    drop.hidden = false; reportChromeHeight();
     return;
   }
   if (openCategory < 0 || !state) { drop.hidden = true; return; }
@@ -490,7 +490,7 @@ function renderCategoryDrop() {
     b.onclick = () => {
       const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
       buddy.instanceTabNew(slot, site.url);
-      drop.hidden = true; openCategory = -1;
+      drop.hidden = true; openCategory = -1; reportChromeHeight();
     };
     const x = document.createElement('button');
     x.style.display = window._catEdit ? '' : 'none';
@@ -511,7 +511,7 @@ function renderCategoryDrop() {
   openAll.onclick = () => {
     const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
     c.sites.forEach((site) => buddy.instanceTabNew(slot, site.url));
-    drop.hidden = true; openCategory = -1;
+    drop.hidden = true; openCategory = -1; reportChromeHeight();
   };
   drop.appendChild(openAll);
   const closeAll = document.createElement('button');
@@ -552,7 +552,7 @@ function renderCategoryDrop() {
   };
   [iconIn, renameIn, saveCat, delCat].forEach((el) => { el.style.display = window._catEdit ? '' : 'none'; });
   drop.appendChild(iconIn); drop.appendChild(renameIn); drop.appendChild(saveCat); drop.appendChild(delCat);
-  drop.hidden = false;
+  drop.hidden = false; reportChromeHeight();
 }
 const renderCategoriesBase = render;
 render = function (s) { renderCategoriesBase(s); renderCategories(); if (openCategory >= 0) renderCategoryDrop(); };

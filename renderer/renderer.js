@@ -986,7 +986,7 @@ document.addEventListener('keydown', (e) => {
 let barsSynced = false;
 function sidebarWidths() {
   buddy.sidebarOpen($('leftbar').hidden ? 0 : $('leftbar').offsetWidth,
-    $('rightbar').hidden ? 0 : $('rightbar').offsetWidth);
+    ($('rightbar').hidden ? 0 : $('rightbar').offsetWidth) + ((state && state.settings && !state.settings.voiceCollapsed) ? 340 : 0));
 }
 function syncSidebars() {
   if (!state) return;
@@ -1440,6 +1440,7 @@ function applyBottomLayout() {
   mk(st.tabsCollapsed ? 'Show tabs' : 'Hide tabs', 'Collapse Muse tab row only', () => buddy.saveSettings({ tabsCollapsed: !state.settings.tabsCollapsed }));
   mk(st.catsCollapsed ? 'Show categories' : 'Hide categories', 'Collapse emoji category bar only, tabs stay', () => buddy.saveSettings({ catsCollapsed: !state.settings.catsCollapsed }));
   reportChromeHeight();
+  if (typeof sidebarWidths === 'function') sidebarWidths();
 }
 const _renderBaseLayout = render;
 render = function (s) { _renderBaseLayout(s); applyBottomLayout(); };

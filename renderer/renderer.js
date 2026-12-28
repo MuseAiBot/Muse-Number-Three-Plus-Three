@@ -296,7 +296,7 @@ function render(s) {
     s.surfTabs.forEach((tab, i) => {
       const b = document.createElement('button');
       b.className = 'tab' + (i === s.activeSurf ? ' is-active' : '');
-      const label = document.createElement('span');
+      const label = document.createElement('span'); label.className='tab-label';
       label.textContent = (tab.loading ? 'Loading: ' : '') + (tab.title || tab.url);
       label.title = tab.url;
       const pin = document.createElement('span');

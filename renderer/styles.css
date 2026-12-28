@@ -315,3 +315,7 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 
 .dictate-side{position:fixed;right:0;top:70px;width:340px;flex-direction:column;align-items:stretch;background:var(--bottom,#14181f);border-left:1px solid var(--line,#2c333d);padding:14px;z-index:70;gap:10px}
 .dictate-side-tts{position:fixed;right:0;top:300px;width:340px;flex-direction:column;align-items:stretch;background:var(--bottom,#14181f);border-left:1px solid var(--line,#2c333d);padding:14px;z-index:70;gap:10px}
+#tabbar .tab{display:flex;align-items:center;gap:6px;min-width:0}
+#tabbar .tab span:first-of-type,#tabbar .tab .tab-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto}
+#tabbar .big-close{flex:0 0 34px}
+#tabbar .pin{flex:0 0 auto}

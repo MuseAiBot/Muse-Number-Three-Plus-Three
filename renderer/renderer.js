@@ -385,7 +385,7 @@ function renderCategories() {
   const bar = $('category-bar'); bar.innerHTML = '';
   clearTimeout(window._catHideTimer);
   bar.style.display = '';
-  window._catHideTimer = setTimeout(() => { if (!window._catPinned) bar.style.display = 'none'; }, 10000);
+  window._catHideTimer = setTimeout(() => { if (!window._catPinned) { bar.style.display = 'none'; if (window.reportChromeHeight) reportChromeHeight(); } }, 10000);
   bar.onmouseenter = () => clearTimeout(window._catHideTimer);
   const pinBtn = document.createElement('button');
   pinBtn.textContent = window._catPinned ? 'Unpin bar' : 'Pin bar';
@@ -477,7 +477,7 @@ function renderCategoryDrop() {
     return;
   }
   if (openCategory < 0 || !state) { drop.hidden = true; return; }
-  const c = state.settings.tabCategories[openCategory];
+  const c = state.settings.tabCategories[openCategory]; if (!c) { openCategory = -1; drop.hidden = true; return; }
   drop.innerHTML = '';
   const head = document.createElement('div');
   head.textContent = c.icon + ' ' + c.name + ', click opens in this Muse';
@@ -589,7 +589,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 // silently misses fixes. Notice only; nothing opens by itself.
 setTimeout(() => {
   buddy.checkUpdate().then((r) => {
-    if (r && r.latest && r.version && r.latest !== r.version) {
+    if (r && r.latest && r.version && r.url) {
       notice('Version ' + r.latest + ' is out. You have ' + r.version + '. Settings, Check for updates, installs it.');
     }
   }).catch(() => {});
@@ -664,7 +664,7 @@ function cleanForSpeech(text) {
     .replace(/\s+/g, ' ').trim();
 }
 async function loadVoices() {
-  const sel = $('tts-voice');
+  const sel = $('tts-voice'); if (!sel) return;
   // Windows: SAPI voices from the main process (speechSynthesis failed CI).
   let names = [];
   try { names = await buddy.ttsVoices(); } catch { names = []; }

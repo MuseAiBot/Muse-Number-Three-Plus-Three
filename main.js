@@ -39,7 +39,7 @@ const ALL_SLOT = SLOTS.length; // All Muses, three at a time
 const SLIDE_SLOT = SLOTS.length + 1; // Slide: all 6 in one line, slide horizontally
 const SURF_PARTITION = 'persist:surffed';
 const TOP_H = 52;
-let BOTTOM_H = 96;
+let BOTTOM_H = 190;
 
 // Preserve Desktop Buddy logins: if the old userData folder exists, keep
 // using it. Renaming the app must never log him out of every Muse.
@@ -100,7 +100,8 @@ setInterval(() => {
   if (!settings || !settings.autoSleepMinutes) return;
   const limit = settings.autoSleepMinutes * 60000;
   slotViews.forEach((v, i) => {
-    if (!slotLoaded[i] || i === activeSlot) return;
+    const visible = mode !== 'muse' ? [] : activeSlot === 6 ? (settings.allSet || []) : activeSlot === 7 ? (settings.slideOrder || []).slice(0, 3) : [activeSlot];
+    if (!slotLoaded[i] || visible.includes(i)) { lastActiveAt[i] = Date.now(); return; }
     if ((settings.sleepSlots || []).includes(i)) return;
     if (Date.now() - lastActiveAt[i] > limit) {
       settings = store.save({ sleepSlots: [...(settings.sleepSlots || []), i] });
@@ -324,8 +325,9 @@ function openInstanceTab(i, url) {
   send('instance-tabs-show', i);
   return tab;
 }
+let restoringTabs = false;
 function persistInstanceTabs() {
-  if (!settings) return;
+  if (!settings || restoringTabs) return;
   settings = store.save({ instanceTabsSaved: instanceTabs.map((tabs) => tabs.map((t) => ({ url: t.url, title: t.title }))) });
 }
 function closeInstanceTab(i, index) {
@@ -386,7 +388,7 @@ function closeSurfTab(index) {
   const [tab] = surfTabs.splice(index, 1);
   removeView(tab.view);
   if (!surfTabs.length) { openSurfTab('https://www.google.com', false); return; }
-  activeSurf = Math.min(activeSurf, surfTabs.length - 1);
+  if (index < activeSurf) activeSurf--; else activeSurf = Math.min(activeSurf, surfTabs.length - 1);
   layout(); pushState();
 }
 const DARK_CSS = 'html{filter:invert(0.92) hue-rotate(180deg);background:#111} img,video{filter:invert(1) hue-rotate(180deg)}';
@@ -654,13 +656,16 @@ function createWindow() {
       if (tray) tray.setToolTip(total ? `Muse Number Three Plus Three — ${total} unread mail` : 'Muse Number Three Plus Three');
     },
   });
+  const savedInstanceTabsSnapshot = structuredClone(settings.instanceTabsSaved || [[],[],[],[],[],[]]);
+  const savedMode = mode, savedActiveSlot = activeSlot;
+  restoringTabs = true;
   slotViews = SLOTS.map((slot, i) => {
     const view = new ViewClass({
       webPreferences: { partition: slot.partition, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
     });
     addView(view);
     attachRouting(view.webContents, 'muse-slot', i);
-    const savedTabs = (settings.instanceTabsSaved && settings.instanceTabsSaved[i]) || [];
+    const savedTabs = (savedInstanceTabsSnapshot[i]) || [];
     savedTabs.forEach((t) => { const tab = openInstanceTab(i, t.url); tab.title = t.title || tab.title; });
     if (savedTabs.length) instanceActiveTab[i] = 0;
     view.webContents.on('did-finish-load', refreshChrome);
@@ -674,6 +679,9 @@ function createWindow() {
     if (slotLoaded[i]) view.webContents.loadURL(MUSE_URL);
     return view;
   });
+  restoringTabs = false;
+  mode = savedMode; activeSlot = savedActiveSlot;
+  persistInstanceTabs();
   // Crash restore: reopen Surf Fed tabs from last session.
   for (const t of settings.surfTabs.slice(0, 50)) openSurfTab(t.url, false, t.pinned);
   activeSurf = Math.min(settings.activeSurfTab || 0, Math.max(0, surfTabs.length - 1));
@@ -883,7 +891,7 @@ function pageNav(action) {
     if (mode === 'social') wc.loadURL('https://museai-social.pages.dev/');
     else if (mode === 'gitfed') wc.loadURL(GITFED_URL);
     else if (mode === 'mail') wc.reload();
-    else openSurfTab('https://www.google.com', true);
+    else { const t = surfTabs[activeSurf]; if (t) t.view.webContents.loadURL('https://www.google.com'); else openSurfTab('https://www.google.com', true); }
   }
 }
 ipcMain.on('surf-nav', (e, action) => { if (guard(e)) pageNav(action); });
@@ -894,7 +902,7 @@ ipcMain.handle('surf-go', (e, raw) => {
   if (!r) return {};
   if (r.blocked) return { error: r.reason };
   const t = surfTabs[activeSurf];
-  if (mode === 'surf' && t) t.view.webContents.loadURL(r.url); else openSurfTab(r.url, true);
+  if (t) { t.view.webContents.loadURL(r.url); setMode('surf'); } else openSurfTab(r.url, true);
   return { url: r.url };
 });
 ipcMain.on('chrome-height', (e, h) => { if (guard(e)) { BOTTOM_H = Math.max(0, Math.min(560, Number(h) || 0)); layout(); } });
@@ -1210,16 +1218,17 @@ ipcMain.handle('update-install', async (e) => {
     const setup = (latest.assets || []).find((a) => /Setup-.*\.exe$/.test(a.name));
     const sums = (latest.assets || []).find((a) => a.name === 'SHA256SUMS.txt');
     if (!setup) return { ok: false, message: 'No installer in the latest release.' };
+    const tag = String(latest.tag_name || '').replace(/^v/, '');
+    if (!tag || tag.localeCompare(app.getVersion(), undefined, { numeric: true }) <= 0) return { ok: false, message: 'Already on the latest version.' };
+    if (!sums) return { ok: false, message: 'No checksum file in the latest release, installer not run.' };
     const dest = path.join(app.getPath('downloads'), setup.name);
     await download(setup.browser_download_url, dest);
-    if (sums) {
-      const sumsPath = dest + '.sums.txt';
-      await download(sums.browser_download_url, sumsPath);
-      const line = fs.readFileSync(sumsPath, 'utf8').split('\n').find((l) => l.includes('Setup'));
-      const expected = line && line.trim().split(/\s+/)[0].toLowerCase();
-      const actual = crypto.createHash('sha256').update(fs.readFileSync(dest)).digest('hex');
-      if (expected && expected !== actual) return { ok: false, message: 'Checksum mismatch, installer not run.' };
-    }
+    const sumsPath = dest + '.sums.txt';
+    await download(sums.browser_download_url, sumsPath);
+    const line = fs.readFileSync(sumsPath, 'utf8').split('\n').find((l) => l.includes('Setup'));
+    const expected = line && line.trim().split(/\s+/)[0].toLowerCase();
+    const actual = crypto.createHash('sha256').update(fs.readFileSync(dest)).digest('hex');
+    if (!expected || expected !== actual) return { ok: false, message: 'Checksum mismatch, installer not run.' };
     send('notice', 'Update downloaded and verified. Installer opening, app will close.');
     require('node:child_process').spawn(dest, [], { detached: true, stdio: 'ignore' }).unref();
     setTimeout(() => app.quit(), 1500);

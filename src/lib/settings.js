@@ -100,7 +100,7 @@ function sanitize(raw) {
   for (const n of [0, 1, 2, 3, 4, 5]) if (!s.slideOrder.includes(n)) s.slideOrder.push(n);
   s.slideOffset = clamp(s.slideOffset, 0, 3, 0);
   s.lazyLoad = s.lazyLoad !== false;
-  const slotList = (v) => Array.isArray(v) ? [...new Set(v.map((n) => Math.trunc(n)).filter((n) => n >= 0 && n <= 5))] : [];
+  const slotList = (v) => Array.isArray(v) ? [...new Set(v.filter((n) => Number.isInteger(n) && n >= 0 && n <= 5))] : [];
   s.sleepSlots = slotList(s.sleepSlots); s.keepAwakeSlots = slotList(s.keepAwakeSlots);
   s.cancelWindowMs = clamp(s.cancelWindowMs, 0, 10000, 2500);
   s.ttsRate = clamp(s.ttsRate, 0.5, 2.5, 1);
@@ -116,15 +116,13 @@ function sanitize(raw) {
   s.keepDisplayAwake = s.keepDisplayAwake === true;
   const cleanEntry = (e) => ({ url: String(e.url).slice(0, 4000), title: String(e.title || e.name || e.url).slice(0, 200), name: String(e.name || e.title || e.url).slice(0, 200), ...(e.pinned ? { pinned: true } : {}) });
   s.surfTabs = Array.isArray(s.surfTabs) ? s.surfTabs.filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 50).map(cleanEntry).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)) : [];
-  s.tabCategories = Array.isArray(s.tabCategories) && s.tabCategories.length
-    ? s.tabCategories.slice(0, 40).map((c) => ({
-        icon: String(c.icon || '•').slice(0, 4), name: String(c.name || 'Category').slice(0, 40),
+  s.autoSleepMinutes = clamp(s.autoSleepMinutes, 0, 1440, 30);
+  s.tabCategories = Array.isArray(s.tabCategories)
+    ? s.tabCategories.filter((c) => c && typeof c === 'object').slice(0, 200).map((c) => ({
+        icon: [...String(c.icon || '•')].slice(0, 2).join(''), name: String(c.name || 'Category').slice(0, 40),
         sites: Array.isArray(c.sites) ? c.sites.filter((x) => x && /^https?:\/\//.test(x.url || '')).slice(0, 100).map(cleanEntry) : [],
       }))
-    : DEFAULTS.tabCategories;
-  for (const d of DEFAULTS.tabCategories) {
-    if (!s.tabCategories.some((c) => c.name === d.name)) s.tabCategories.push(d);
-  }
+    : structuredClone(DEFAULTS.tabCategories);
   s.categoryIconOnly = s.categoryIconOnly === true;
   s.instanceTabsSaved = Array.isArray(s.instanceTabsSaved)
     ? [0,1,2,3,4,5].map((i) => Array.isArray(s.instanceTabsSaved[i])

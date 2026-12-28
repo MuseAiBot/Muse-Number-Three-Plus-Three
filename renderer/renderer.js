@@ -1423,9 +1423,9 @@ function applyBottomLayout() {
   const tabsOrder = st.bottomSwap ? 1 : 5;
   voice.style.order = voiceOrder; tts.style.order = voiceOrder + 1;
   cats.style.order = tabsOrder; tabs.style.order = tabsOrder + 1;
-  voice.style.display = st.voiceCollapsed ? 'none' : '';
-  tts.style.display = st.voiceCollapsed ? 'none' : '';
-  cats.style.display = (st.tabsCollapsed || state.mode !== 'surf') ? 'none' : '';
+  voice.style.display = st.voiceCollapsed ? 'none' : 'flex'; voice.classList.add('dictate-side');
+  tts.style.display = st.voiceCollapsed ? 'none' : 'flex'; tts.classList.add('dictate-side-tts');
+  cats.style.display = (st.catsCollapsed || state.mode !== 'surf') ? 'none' : '';
   tabs.style.display = st.tabsCollapsed ? 'none' : '';
   let ctl = $('bottom-layout-controls');
   if (!ctl) {
@@ -1436,8 +1436,9 @@ function applyBottomLayout() {
   ctl.innerHTML = '';
   const mk = (label, title, fn) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.onclick = fn; ctl.appendChild(b); };
   mk(st.bottomSwap ? 'Tabs above dictate: on' : 'Swap dictate and tabs', 'Switch places: dictate row and category/tab rows trade spots', () => buddy.saveSettings({ bottomSwap: !state.settings.bottomSwap }));
-  mk(st.voiceCollapsed ? 'Show dictate' : 'Hide dictate', 'Collapse the dictate row only', () => buddy.saveSettings({ voiceCollapsed: !state.settings.voiceCollapsed }));
-  mk(st.tabsCollapsed ? 'Show tabs' : 'Hide tabs', 'Collapse the category and Muse tab rows only', () => buddy.saveSettings({ tabsCollapsed: !state.settings.tabsCollapsed }));
+  mk(st.voiceCollapsed ? 'Dictate side panel' : 'Hide dictate', 'Dictate lives in a side panel, off by default', () => buddy.saveSettings({ voiceCollapsed: !state.settings.voiceCollapsed }));
+  mk(st.tabsCollapsed ? 'Show tabs' : 'Hide tabs', 'Collapse Muse tab row only', () => buddy.saveSettings({ tabsCollapsed: !state.settings.tabsCollapsed }));
+  mk(st.catsCollapsed ? 'Show categories' : 'Hide categories', 'Collapse emoji category bar only, tabs stay', () => buddy.saveSettings({ catsCollapsed: !state.settings.catsCollapsed }));
   reportChromeHeight();
 }
 const _renderBaseLayout = render;

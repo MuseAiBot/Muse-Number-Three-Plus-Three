@@ -17,7 +17,7 @@ const DEFAULTS = {
   startOnLogin: false, minimizeToTray: true, notifications: true,
   downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: false, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], slideOrder: [0, 1, 2, 3, 4, 5], slideOffset: 0, lazyLoad: true, sleepSlots: [], keepAwakeSlots: [], surfTabs: [], activeSurfTab: 0,
-  bookmarks: [], history: [], downloads: [], sitePermissions: {}, categoryIconOnly: false, bottomSwap: false, voiceCollapsed: false, tabsCollapsed: false, autoSleepMinutes: 30, instanceTabsSaved: [[],[],[],[],[],[]],
+  bookmarks: [], history: [], downloads: [], sitePermissions: {}, categoryIconOnly: false, bottomSwap: false, voiceCollapsed: true, tabsCollapsed: false, catsCollapsed: false, autoSleepMinutes: 30, instanceTabsSaved: [[],[],[],[],[],[]],
   tabCategories: [
     { icon: '✉', name: 'Mail', sites: [
       { name: 'Gmail', url: 'https://mail.google.com/' },
@@ -127,6 +127,7 @@ function sanitize(raw) {
   s.bottomSwap = s.bottomSwap === true;
   s.voiceCollapsed = s.voiceCollapsed === true;
   s.tabsCollapsed = s.tabsCollapsed === true;
+  s.catsCollapsed = s.catsCollapsed === true;
   s.instanceTabsSaved = Array.isArray(s.instanceTabsSaved)
     ? [0,1,2,3,4,5].map((i) => Array.isArray(s.instanceTabsSaved[i])
         ? s.instanceTabsSaved[i].filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 20).map(cleanEntry) : [])

@@ -55,6 +55,7 @@ let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
 let slotViews = [], slotLoaded = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, gitfedView = null, mailApi = null, mailUnread = 0;
 let instanceTabs = [[], [], [], [], [], []], instanceActiveTab = [0, 0, 0, 0, 0, 0]; // per Muse: 0 = Muse itself, 1.. = extra tabs in that instance
 const GITFED_URL = 'https://git-fed-embed.fedos.workers.dev/';
+let lastActiveAt = [0,0,0,0,0,0].map(() => Date.now());
 let downloads = [], adStats = { blocked: 0, byHost: {} }, panelW = 0, leftW = 0, rightW = 0;
 const downloadItems = new Map(); const darkCssKeys = new WeakMap();
 let saveTimer = null, sidecar = null, sidecarWaiters = [], sidecarBuf = '';
@@ -95,6 +96,20 @@ function ensureLoaded(i) {
   slotLoaded[i] = true;
   slotViews[i].webContents.loadURL(MUSE_URL);
 }
+setInterval(() => {
+  if (!settings || !settings.autoSleepMinutes) return;
+  const limit = settings.autoSleepMinutes * 60000;
+  slotViews.forEach((v, i) => {
+    if (!slotLoaded[i] || i === activeSlot) return;
+    if ((settings.sleepSlots || []).includes(i)) return;
+    if (Date.now() - lastActiveAt[i] > limit) {
+      settings = store.save({ sleepSlots: [...(settings.sleepSlots || []), i] });
+      slotLoaded[i] = false;
+      try { v.webContents.loadURL('about:blank'); } catch {}
+      layout(); pushState();
+    }
+  });
+}, 60000);
 function layout() {
   if (!win || win.isDestroyed()) return;
   const b = viewBounds(), hidden = { x: 0, y: TOP_H, width: 0, height: 0 };
@@ -785,7 +800,7 @@ let ttsVoicesWaiter = null;
 function guard(event) { return win && event.sender === win.webContents; }
 ipcMain.handle('get-state', (e) => guard(e) ? statePayload() : null);
 ipcMain.on('set-mode', (e, m) => { if (guard(e)) setMode(m); });
-ipcMain.on('switch-slot', (e, i) => {
+ipcMain.on('switch-slot', (e, i) => { if (Number.isInteger(i) && i < 6) lastActiveAt[i] = Date.now();
   if (guard(e) && Number.isInteger(i) && i >= 0 && i <= SLIDE_SLOT) {
     activeSlot = i; if (i < ALL_SLOT) lastSingleSlot = i;
     if (i < ALL_SLOT && (settings.sleepSlots || []).includes(i)) {

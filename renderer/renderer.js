@@ -383,6 +383,14 @@ let openCategory = -1;
 function renderCategories() {
   if (!state) return;
   const bar = $('category-bar'); bar.innerHTML = '';
+  clearTimeout(window._catHideTimer);
+  bar.style.display = '';
+  window._catHideTimer = setTimeout(() => { if (!window._catPinned) bar.style.display = 'none'; }, 10000);
+  bar.onmouseenter = () => clearTimeout(window._catHideTimer);
+  const pinBtn = document.createElement('button');
+  pinBtn.textContent = window._catPinned ? 'Unpin bar' : 'Pin bar';
+  pinBtn.onclick = () => { window._catPinned = !window._catPinned; renderCategories(); };
+  bar.appendChild(pinBtn);
   const search = document.createElement('input');
   search.placeholder = 'Search categories';
   search.oninput = () => {
@@ -390,6 +398,31 @@ function renderCategories() {
     bar.querySelectorAll('button[data-cat]').forEach((b) => { b.style.display = !q || b.dataset.cat.toLowerCase().includes(q) ? '' : 'none'; });
   };
   bar.appendChild(search);
+  const exportBtn = document.createElement('button');
+  exportBtn.textContent = 'Export';
+  exportBtn.title = 'Save your categories to a file';
+  exportBtn.onclick = () => {
+    const blob = new Blob([JSON.stringify(state.settings.tabCategories, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'muse-categories.json'; a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  bar.appendChild(exportBtn);
+  const importBtn = document.createElement('button');
+  importBtn.textContent = 'Import';
+  importBtn.title = 'Load categories from a file';
+  importBtn.onclick = () => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json,application/json';
+    input.onchange = async () => {
+      try {
+        const cats = JSON.parse(await input.files[0].text());
+        if (Array.isArray(cats)) buddy.saveSettings({ tabCategories: cats });
+      } catch {}
+    };
+    input.click();
+  };
+  bar.appendChild(importBtn);
   const iconToggle = document.createElement('button');
   iconToggle.textContent = state.settings.categoryIconOnly ? 'Icons+names' : 'Icons only';
   iconToggle.onclick = () => buddy.saveSettings({ categoryIconOnly: !state.settings.categoryIconOnly });

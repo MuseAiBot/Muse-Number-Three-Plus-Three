@@ -81,3 +81,8 @@ transcripts or secrets. No third party extensions, nobody uploads anything.
 ## License
 
 MIT. Built by Git-FED.
+
+
+## Current version v2.11.0
+
+Bulk version. Category emoji dropdowns at the bottom above the Muse tabs, custom categories with custom emojis, clean dropdowns with edit controls behind Edit, icon-only mode, search, open all and close all, drag sites between categories, export and import categories file, auto-sleep idle Muses after 30 minutes, category bar auto-hide with toggle. Per-instance tabs inside each Muse, auto-hiding tab bar, tabs restored on launch. Social tab loads the worker site directly. Refresh all bypasses cache. Themes kept. Lite is the stripped version, edit and remove only.

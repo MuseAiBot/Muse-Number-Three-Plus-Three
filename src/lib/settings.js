@@ -17,7 +17,7 @@ const DEFAULTS = {
   startOnLogin: false, minimizeToTray: true, notifications: true,
   downloadDir: '', tabAnimation: 'glow', theme: 'midnight', uiEffects: true, keepAwake: true, presencePulse: false, keepDisplayAwake: false, modeOrder: ['muse', 'surf', 'gitfed', 'mail', 'social'], notes: '', splitView: false, posterQueue: [], relayInbox: [], noteTabs: [], activeNoteTab: 0, leftBar: false, rightBar: false,
   window: null, mode: 'muse', activeSlot: 0, allPage: 0, allSet: [0, 1, 2], slideOrder: [0, 1, 2, 3, 4, 5], slideOffset: 0, lazyLoad: true, sleepSlots: [], keepAwakeSlots: [], surfTabs: [], activeSurfTab: 0,
-  bookmarks: [], history: [], downloads: [], sitePermissions: {}, categoryIconOnly: false, instanceTabsSaved: [[],[],[],[],[],[]],
+  bookmarks: [], history: [], downloads: [], sitePermissions: {}, categoryIconOnly: false, autoSleepMinutes: 30, instanceTabsSaved: [[],[],[],[],[],[]],
   tabCategories: [
     { icon: '✉', name: 'Mail', sites: [
       { name: 'Gmail', url: 'https://mail.google.com/' },

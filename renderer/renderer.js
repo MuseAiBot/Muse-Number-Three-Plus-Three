@@ -1425,7 +1425,7 @@ function applyBottomLayout() {
   cats.style.order = tabsOrder; tabs.style.order = tabsOrder + 1;
   voice.style.display = st.voiceCollapsed ? 'none' : '';
   tts.style.display = st.voiceCollapsed ? 'none' : '';
-  cats.style.display = st.tabsCollapsed ? 'none' : '';
+  cats.style.display = (st.tabsCollapsed || state.mode !== 'surf') ? 'none' : '';
   tabs.style.display = st.tabsCollapsed ? 'none' : '';
   let ctl = $('bottom-layout-controls');
   if (!ctl) {

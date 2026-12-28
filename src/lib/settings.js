@@ -125,7 +125,7 @@ function sanitize(raw) {
     : structuredClone(DEFAULTS.tabCategories);
   s.categoryIconOnly = s.categoryIconOnly === true;
   s.bottomSwap = s.bottomSwap === true;
-  s.voiceCollapsed = s.voiceCollapsed === true;
+  s.voiceCollapsed = s.voiceCollapsed !== false;
   s.tabsCollapsed = s.tabsCollapsed === true;
   s.catsCollapsed = s.catsCollapsed === true;
   s.instanceTabsSaved = Array.isArray(s.instanceTabsSaved)

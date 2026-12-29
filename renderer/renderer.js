@@ -481,7 +481,7 @@ function renderCategoryDrop() {
   const c = state.settings.tabCategories[openCategory]; if (!c) { openCategory = -1; drop.hidden = true; return; }
   drop.innerHTML = '';
   const head = document.createElement('div');
-  head.textContent = c.icon + ' ' + c.name + ', click opens in this Muse';
+  head.textContent = c.icon + ' ' + c.name + ', click opens in Surf Fed';
   drop.appendChild(head);
   c.sites.forEach((site, j) => {
     const b = document.createElement('button');
@@ -489,8 +489,7 @@ function renderCategoryDrop() {
     b.draggable = true;
     b.ondragstart = (e) => e.dataTransfer.setData('text/plain', JSON.stringify({ from: openCategory, index: j }));
     b.onclick = () => {
-      const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
-      buddy.instanceTabNew(slot, site.url);
+buddy.surfNew(site.url);
       drop.hidden = true; openCategory = -1; reportChromeHeight();
     };
     const x = document.createElement('button');
@@ -508,10 +507,9 @@ function renderCategoryDrop() {
   editToggle.onclick = () => { window._catEdit = !window._catEdit; renderCategoryDrop(); };
   drop.appendChild(editToggle);
   const openAll = document.createElement('button');
-  openAll.textContent = 'Open all in this Muse';
+  openAll.textContent = 'Open all in Surf Fed';
   openAll.onclick = () => {
-    const slot = state.activeSlot < state.allSlot ? state.activeSlot : 0;
-    c.sites.forEach((site) => buddy.instanceTabNew(slot, site.url));
+c.sites.forEach((site) => buddy.surfNew(site.url));
     drop.hidden = true; openCategory = -1; reportChromeHeight();
   };
   drop.appendChild(openAll);
@@ -556,7 +554,7 @@ function renderCategoryDrop() {
   drop.hidden = false; reportChromeHeight();
 }
 const renderCategoriesBase = render;
-render = function (s) { renderCategoriesBase(s); renderCategories(); if (openCategory >= 0) renderCategoryDrop(); };
+render = function (s) { renderCategoriesBase(s); const ae=document.activeElement; const typing=ae&&ae.tagName==='INPUT'&&(ae.closest('#category-bar')||ae.closest('#category-drop')); if(!typing){ renderCategories(); if (openCategory >= 0) renderCategoryDrop(); } };
 buddy.onEmergencyStop(() => { try { ttsSend({ action: 'stop' }); } catch {}
   stopDictation();
   if ('speechSynthesis' in window) speechSynthesis.cancel();

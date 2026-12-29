@@ -89,20 +89,24 @@ function persistSoon() {
 }
 function viewBounds() {
   const [w, h] = win.getContentSize();
-  return { x: leftW, y: TOP_H, width: Math.max(0, w - leftW - rightW - panelW), height: Math.max(0, h - TOP_H - BOTTOM_H) };
+  return { x: leftW, y: TOP_H, width: Math.max(320, w - leftW - rightW - panelW), height: Math.max(240, h - TOP_H - BOTTOM_H) };
 }
 function ensureLoaded(i) {
   if (!userActivated) return;
   if (slotLoaded[i] || !slotViews[i]) return;
-  if (settings && settings.sleepSlots && settings.sleepSlots.includes(i)) return;
+  if (settings && settings.sleepSlots && settings.sleepSlots.includes(i)) {
+    const vis = activeSlot === 6 ? (settings.allSet||[]).includes(i) : activeSlot === 7 ? (settings.slideOrder||[]).slice(Math.floor(settings.slideOffset||0),Math.floor(settings.slideOffset||0)+3).includes(i) : i===activeSlot;
+    if (!vis) return;
+    settings = store.save({ sleepSlots: settings.sleepSlots.filter((x)=>x!==i) });
+  }
   slotLoaded[i] = true;
-  slotViews[i].webContents.loadURL(MUSE_URL);
+  slotViews[i].webContents.loadURL(MUSE_URL).catch(()=>{ slotLoaded[i]=false; });
 }
 setInterval(() => {
   if (!settings || !settings.autoSleepMinutes) return;
   const limit = settings.autoSleepMinutes * 60000;
   slotViews.forEach((v, i) => {
-    const visible = mode !== 'muse' ? [] : activeSlot === 6 ? (settings.allSet || []) : activeSlot === 7 ? (settings.slideOrder || []).slice(0, 3) : [activeSlot];
+    const visible = mode !== 'muse' ? [] : activeSlot === 6 ? (settings.allSet || []) : activeSlot === 7 ? (settings.slideOrder || []).slice(Math.floor(settings.slideOffset||0), Math.floor(settings.slideOffset||0)+3) : [activeSlot];
     if (!slotLoaded[i] || visible.includes(i)) { lastActiveAt[i] = Date.now(); return; }
     if ((settings.sleepSlots || []).includes(i)) return;
     if (Date.now() - lastActiveAt[i] > limit) {
@@ -370,7 +374,7 @@ function openSurfTab(url, switchMode, pinned) {
     }
   });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; pushState(); });
-  activeSurf = surfTabs.length - 1;
+  if (switchMode || surfTabs.length===1) activeSurf = surfTabs.length - 1;
   if (url) wc.loadURL(url);
   if (switchMode) setMode('surf'); else { layout(); pushState(); }
   return tab;
@@ -453,6 +457,7 @@ function setupSessions() {
     const saved = (settings.sitePermissions || {})[requestingOrigin + '|' + permission];
     return saved !== undefined ? !!saved : permission === 'media';
   });
+  for (const part of ['persist:social','persist:gitfed']) { try { const ses=session.fromPartition(part); ses.setPermissionCheckHandler(()=>false); ses.setPermissionRequestHandler((_wc,_p,cb)=>cb(false)); } catch {} }
   for (const part of SLOTS.map((x) => x.partition)) {
     try {
       const ses = session.fromPartition(part);
@@ -647,9 +652,9 @@ function createWindow() {
   lastSingleSlot = activeSlot >= ALL_SLOT ? settings.allSet[0] : activeSlot;
   const saved = settings.window;
   win = new BrowserWindow({
-    width: (saved && saved.width) || 1400, height: (saved && saved.height) || 900,
+    width: Math.max(1280,(saved && saved.width) || 1920), height: Math.max(720,(saved && saved.height) || 1080),
     x: saved && saved.x, y: saved && saved.y,
-    minWidth: 900, minHeight: 620,
+    minWidth: 1280, minHeight: 720,
     title: 'Muse Number Three Plus Three',
     icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     autoHideMenuBar: true, backgroundColor: '#0b0b10',
@@ -659,6 +664,7 @@ function createWindow() {
   const { screen } = require('electron');
   const b = win.getBounds();
   if (!screen.getAllDisplays().some((d) => b.x < d.bounds.x + d.bounds.width && b.x + b.width > d.bounds.x && b.y < d.bounds.y + d.bounds.height && b.y + b.height > d.bounds.y)) win.center();
+  win.maximize();
   win.loadFile(path.join(__dirname, 'renderer/index.html'));
   win.webContents.on('will-navigate', (e) => e.preventDefault()); // chrome never navigates
   setupSessions();
@@ -685,7 +691,7 @@ function createWindow() {
     savedTabs.forEach((t) => { const tab = openInstanceTab(i, t.url, true); tab.title = t.title || tab.title; });
     if (savedTabs.length) instanceActiveTab[i] = 0;
     view.webContents.on('did-finish-load', refreshChrome);
-    view.webContents.on('did-fail-load', refreshChrome);
+    view.webContents.on('did-fail-load', (_e,code)=>{ if(code!==-3) slotLoaded[i]=false; refreshChrome(); });
     const needed = !settings.lazyLoad ? true
       : mode !== 'muse' ? false
       : activeSlot === ALL_SLOT ? settings.allSet.includes(i)
@@ -699,7 +705,7 @@ function createWindow() {
   mode = savedMode; activeSlot = savedActiveSlot;
   persistInstanceTabs();
   // Crash restore: reopen Surf Fed tabs from last session.
-  for (const t of settings.surfTabs.slice(0, 50)) openSurfTab(t.url, false, t.pinned);
+  settings.surfTabs.slice(0, 50).forEach((t,idx)=>{ const tab=openSurfTab(idx===(settings.activeSurfTab||0)?t.url:null,false,t.pinned); tab.url=t.url; tab.title=t.title||tab.title; });
   activeSurf = Math.min(settings.activeSurfTab || 0, Math.max(0, surfTabs.length - 1));
   if (mode === 'social') ensureSocialView();
   if (mode === 'gitfed') ensureGitfedView();

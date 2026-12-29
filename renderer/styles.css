@@ -333,3 +333,10 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 #bottom-layout-controls{position:absolute;right:8px;bottom:2px;padding:0;background:transparent}
 #bottom-layout-controls button{opacity:.75}
 #category-bar{padding-right:110px}
+
+/* v2.12.5 final UI */
+#muse-tools button{width:auto!important;padding:8px 14px!important;font-size:14px!important}
+body.bars-hidden #category-bar,body.bars-hidden #bottom-layout-controls,body.bars-hidden .dictate-side,body.bars-hidden .dictate-side-tts{display:none!important}
+.dictate-side{top:64px;height:260px;overflow:auto}
+.dictate-side-tts{top:324px;bottom:120px;overflow:auto}
+#category-drop{bottom:130px}

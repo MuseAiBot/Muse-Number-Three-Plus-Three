@@ -183,7 +183,7 @@ function render(s) {
   $('muse-tools').hidden = s.mode === 'surf';
   $('muse-reload').textContent = '\u21bb';
   $('muse-home').textContent = '\u2302';
-  $('ad-stats').textContent = `about ${s.ramMB || 0} MB RAM, ${s.loadedSlots || 0} of 6 Muses loaded` + (s.settings.adBlock ? `, ${s.adStats.blocked} blocked` : '');
+  $('ad-stats').textContent = `${s.loadedSlots || 0}/6 loaded`; $('ad-stats').title = `about ${s.ramMB || 0} MB RAM`;
   const bar = $('tabbar'); bar.innerHTML = '';
   if (s.mode === 'muse') {
     s.slots.forEach((slot, i) => {
@@ -1434,6 +1434,11 @@ function applyBottomLayout() {
   }
   ctl.style.order = 9;
   ctl.innerHTML = '';
+  const layoutToggle = document.createElement('button');
+  layoutToggle.textContent = window._layoutOpen ? 'Layout ▾' : 'Layout ▸';
+  layoutToggle.onclick = () => { window._layoutOpen = !window._layoutOpen; applyBottomLayout(); };
+  ctl.appendChild(layoutToggle);
+  if (!window._layoutOpen) { reportChromeHeight(); if (typeof sidebarWidths === 'function') sidebarWidths(); return; }
   const mk = (label, title, fn) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.onclick = fn; ctl.appendChild(b); };
   mk(st.bottomSwap ? 'Tabs above dictate: on' : 'Swap dictate and tabs', 'Switch places: dictate row and category/tab rows trade spots', () => buddy.saveSettings({ bottomSwap: !state.settings.bottomSwap }));
   mk(st.voiceCollapsed ? 'Dictate side panel' : 'Hide dictate', 'Dictate lives in a side panel, off by default', () => buddy.saveSettings({ voiceCollapsed: !state.settings.voiceCollapsed }));

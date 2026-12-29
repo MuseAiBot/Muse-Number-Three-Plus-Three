@@ -319,3 +319,10 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 #tabbar .tab span:first-of-type,#tabbar .tab .tab-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1 1 auto}
 #tabbar .big-close{flex:0 0 34px}
 #tabbar .pin{flex:0 0 auto}
+
+/* v2.12.3 clean UI */
+#topbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#ad-stats{font-size:12px;opacity:.7;white-space:nowrap}
+#bottom-layout-controls{justify-content:flex-end}
+#category-bar button{border-radius:999px}
+#tabbar .tab{border-radius:10px 10px 0 0}

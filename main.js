@@ -204,8 +204,9 @@ function pushState() { send('state', statePayload()); persistSoon(); }
 // Anything that should show must show without closing and reopening the app.
 // Every return to the window re-runs layout and re-pushes full state.
 function refreshAllInstances() {
+  userActivated = true;
   let count = 0;
-  slotViews.forEach((v, i) => { if (slotLoaded[i] && !(settings.sleepSlots || []).includes(i)) { try { const u = v.webContents.getURL(); if (!u || u === 'about:blank') v.webContents.loadURL(MUSE_URL); else v.webContents.reloadIgnoringCache(); count++; } catch {} } });
+  slotViews.forEach((v, i) => { if (!(settings.sleepSlots || []).includes(i)) { try { slotLoaded[i] = true; const u = v.webContents.getURL(); if (!u || u === 'about:blank') v.webContents.loadURL(MUSE_URL); else v.webContents.reloadIgnoringCache(); count++; } catch {} } });
   layout(); pushState();
   send('notice', 'Refreshed ' + count + ' Muse instances.');
   return count;
@@ -438,7 +439,7 @@ function setMode(next) {
 // ---- Sessions: permissions, adblock, downloads ----------------------------
 function setupSessions() {
   for (const part of [...SLOTS.map((x) => x.partition), SURF_PARTITION, 'persist:social', 'persist:gitfed']) {
-    try { const ses = session.fromPartition(part); ses.setSpellCheckerEnabled(true); ses.setSpellCheckerLanguages(['en-US']); } catch {}
+    try { const ses = session.fromPartition(part); ses.setSpellCheckerEnabled(true); ses.setSpellCheckerLanguages(['en-US']); ses.clearCache().catch(() => {}); } catch {}
   }
   const chrome = session.defaultSession;
   chrome.setPermissionRequestHandler((_wc, permission, callback, details) => {

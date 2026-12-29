@@ -38,7 +38,7 @@ const SLOTS = [
 const ALL_SLOT = SLOTS.length; // All Muses, three at a time
 const SLIDE_SLOT = SLOTS.length + 1; // Slide: all 6 in one line, slide horizontally
 const SURF_PARTITION = 'persist:surffed';
-const TOP_H = 52;
+const TOP_H = 64;
 let BOTTOM_H = 190;
 
 // Preserve Desktop Buddy logins: if the old userData folder exists, keep
@@ -371,7 +371,7 @@ function openSurfTab(url, switchMode, pinned) {
   });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; pushState(); });
   activeSurf = surfTabs.length - 1;
-  if (url && !lazy) wc.loadURL(url);
+  if (url) wc.loadURL(url);
   if (switchMode) setMode('surf'); else { layout(); pushState(); }
   return tab;
 }
@@ -440,7 +440,7 @@ function setMode(next) {
 // ---- Sessions: permissions, adblock, downloads ----------------------------
 function setupSessions() {
   for (const part of [...SLOTS.map((x) => x.partition), SURF_PARTITION, 'persist:social', 'persist:gitfed']) {
-    try { const ses = session.fromPartition(part); ses.setSpellCheckerEnabled(true); ses.setSpellCheckerLanguages(['en-US']); ses.clearCache().catch(() => {}); } catch {}
+    try { const ses = session.fromPartition(part); ses.setSpellCheckerEnabled(true); ses.setSpellCheckerLanguages(['en-US']); } catch {}
   }
   const chrome = session.defaultSession;
   chrome.setPermissionRequestHandler((_wc, permission, callback, details) => {
@@ -937,7 +937,7 @@ ipcMain.handle('save-settings', (e, patch) => {
 ipcMain.on('sidebar-open', (e, left, right) => {
   if (!guard(e)) return;
   leftW = Math.max(0, Math.min(360, Number(left) || 0));
-  rightW = Math.max(0, Math.min(420, Number(right) || 0));
+  rightW = Math.max(0, Math.min(760, Number(right) || 0));
   layout();
 });
 ipcMain.on('panel-open', (e, width) => {

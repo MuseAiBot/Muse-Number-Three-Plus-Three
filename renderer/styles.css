@@ -326,3 +326,6 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 #bottom-layout-controls{justify-content:flex-end}
 #category-bar button{border-radius:999px}
 #tabbar .tab{border-radius:10px 10px 0 0}
+
+#topbar{height:64px!important;padding:10px 14px}
+#leftbar,#rightbar,#panel{top:64px!important}

@@ -128,6 +128,11 @@ function sanitize(raw) {
   s.voiceCollapsed = s.voiceCollapsed !== false;
   s.tabsCollapsed = s.tabsCollapsed === true;
   s.catsCollapsed = s.catsCollapsed === true;
+  if (s.settingsVersion !== 2124) {
+    s.settingsVersion = 2124;
+    s.voiceCollapsed = true; s.catsCollapsed = false; s.tabsCollapsed = false;
+    s.bottomSwap = false; s.lazyLoad = true; s.sleepSlots = [];
+  }
   s.instanceTabsSaved = Array.isArray(s.instanceTabsSaved)
     ? [0,1,2,3,4,5].map((i) => Array.isArray(s.instanceTabsSaved[i])
         ? s.instanceTabsSaved[i].filter((t) => t && /^https?:\/\//.test(t.url || '')).slice(0, 20).map(cleanEntry) : [])

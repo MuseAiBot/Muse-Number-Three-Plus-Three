@@ -206,7 +206,8 @@ function pushState() { send('state', statePayload()); persistSoon(); }
 function refreshAllInstances() {
   userActivated = true;
   let count = 0;
-  slotViews.forEach((v, i) => { if (!(settings.sleepSlots || []).includes(i)) { try { slotLoaded[i] = true; const u = v.webContents.getURL(); if (!u || u === 'about:blank') v.webContents.loadURL(MUSE_URL); else v.webContents.reloadIgnoringCache(); count++; } catch {} } });
+  settings = store.save({ sleepSlots: [] });
+  slotViews.forEach((v, i) => { if (true) { try { slotLoaded[i] = true; const u = v.webContents.getURL(); if (!u || u === 'about:blank') v.webContents.loadURL(MUSE_URL); else v.webContents.reloadIgnoringCache(); count++; } catch {} } });
   layout(); pushState();
   send('notice', 'Refreshed ' + count + ' Muse instances.');
   return count;

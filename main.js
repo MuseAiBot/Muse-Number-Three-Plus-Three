@@ -52,7 +52,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, store = null, settings = null;
 let mode = 'muse', activeSlot = 0, allPage = 0, lastSingleSlot = 0;
-let userActivated = false;
+let userActivated = true;
 let slotViews = [], slotLoaded = [], surfTabs = [], activeSurf = -1, nextTabId = 1, socialView = null, gitfedView = null, mailApi = null, mailUnread = 0;
 let instanceTabs = [[], [], [], [], [], []], instanceActiveTab = [0, 0, 0, 0, 0, 0]; // per Muse: 0 = Muse itself, 1.. = extra tabs in that instance
 const GITFED_URL = 'https://git-fed-embed.fedos.workers.dev/';
@@ -685,7 +685,7 @@ function createWindow() {
     if (savedTabs.length) instanceActiveTab[i] = 0;
     view.webContents.on('did-finish-load', refreshChrome);
     view.webContents.on('did-fail-load', refreshChrome);
-    const needed = false ? true
+    const needed = !settings.lazyLoad ? true
       : mode !== 'muse' ? false
       : activeSlot === ALL_SLOT ? settings.allSet.includes(i)
       : activeSlot === SLIDE_SLOT ? settings.slideOrder.slice(Math.floor(settings.slideOffset || 0), Math.ceil(settings.slideOffset || 0) + 3).includes(i)

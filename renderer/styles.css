@@ -329,3 +329,7 @@ input:focus,select:focus,textarea:focus { border-color:var(--c1) !important; out
 
 #topbar{height:64px!important;padding:10px 14px}
 #leftbar,#rightbar,#panel{top:64px!important}
+
+#bottom-layout-controls{position:absolute;right:8px;bottom:2px;padding:0;background:transparent}
+#bottom-layout-controls button{opacity:.75}
+#category-bar{padding-right:110px}

@@ -340,3 +340,18 @@ body.bars-hidden #category-bar,body.bars-hidden #bottom-layout-controls,body.bar
 .dictate-side{top:64px;height:260px;overflow:auto}
 .dictate-side-tts{top:324px;bottom:120px;overflow:auto}
 #category-drop{bottom:130px}
+
+/* v2.12.6 cleaner */
+*{scrollbar-width:thin}
+button{border-radius:10px;transition:background .15s ease,border-color .15s ease}
+button:hover{filter:brightness(1.15)}
+#topbar{background:var(--bottom,#10131a);border-bottom:1px solid var(--line,#262c38)}
+#bottombar{background:var(--bottom,#10131a);border-top:1px solid var(--line,#262c38)}
+#category-bar button{background:transparent;border:1px solid var(--line,#2c333d)}
+#category-bar button:hover{border-color:var(--accent,#7aa2ff)}
+#tabbar .tab{background:transparent;border:1px solid transparent}
+#tabbar .tab.is-active{background:var(--calm-panel,#1a1f2a);border-color:var(--line,#2c333d)}
+#address{border-radius:999px;padding:10px 16px}
+#category-drop{border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#category-drop button{padding:10px 12px;border-radius:8px}
+.brand{letter-spacing:.02em}

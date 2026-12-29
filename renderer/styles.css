@@ -355,3 +355,16 @@ button:hover{filter:brightness(1.15)}
 #category-drop{border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
 #category-drop button{padding:10px 12px;border-radius:8px}
 .brand{letter-spacing:.02em}
+
+/* v2.12.7 UI upgrade */
+body{font-family:Inter,system-ui,"Segoe UI",Arial,sans-serif}
+#topbar{gap:10px}
+.mode-switch{border-radius:999px;padding:3px;background:rgba(255,255,255,.04)}
+.mode{border-radius:999px!important}
+#tabbar .tab{font-weight:600}
+#category-bar button{font-weight:600}
+#category-bar button:hover{transform:translateY(-1px)}
+button:active{transform:translateY(1px)}
+#bottombar{box-shadow:0 -12px 40px rgba(0,0,0,.35)}
+#topbar{box-shadow:0 12px 40px rgba(0,0,0,.25)}
+input{border-radius:999px}

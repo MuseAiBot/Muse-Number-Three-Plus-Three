@@ -428,3 +428,13 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 .mode{height:34px!important;min-height:34px!important;padding:7px 12px!important}
 #topbar>*{flex:0 0 auto;align-self:center}
 #view-spacer{top:56px!important;bottom:var(--bottom-h,56px)!important}
+
+/* v2.13.6 top smaller fitting */
+#topbar{height:48px!important;min-height:48px!important;padding:6px 10px!important}
+#topbar button{min-height:32px!important;height:32px!important;padding:6px 11px!important;font-size:13px!important}
+.mode-switch{height:36px!important}
+.mode{height:30px!important;min-height:30px!important;padding:6px 11px!important}
+#view-spacer{top:48px!important}
+#instance-tabs{top:48px!important}
+#instance-tabs-toggle{top:52px!important}
+.dictate-side{top:48px!important}

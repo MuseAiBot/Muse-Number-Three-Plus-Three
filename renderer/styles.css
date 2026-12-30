@@ -414,3 +414,11 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #instance-tabs{top:72px!important}
 #instance-tabs-toggle{top:76px!important}
 .dictate-side{top:72px!important}
+
+/* v2.13.4 top smaller no crop */
+#topbar{height:56px!important;min-height:56px!important;padding:8px 12px!important}
+#topbar button{min-height:36px!important;height:36px!important;padding:7px 12px!important;font-size:13px!important}
+.brand{font-size:16px!important}
+#instance-tabs{top:56px!important}
+#instance-tabs-toggle{top:60px!important}
+.dictate-side{top:56px!important}

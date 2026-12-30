@@ -407,3 +407,10 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #tabbar{justify-content:center!important;padding:2px 0!important;margin:0!important}
 #category-bar{justify-content:center!important}
 #bottom-layout-controls{position:absolute!important}
+
+/* v2.13.3 top crop fix */
+#topbar{height:72px!important;min-height:72px!important;padding:12px 14px!important;overflow-x:auto!important;overflow-y:hidden!important;align-items:center!important}
+#topbar button{min-height:44px!important;height:44px!important;padding:10px 14px!important;line-height:1!important}
+#instance-tabs{top:72px!important}
+#instance-tabs-toggle{top:76px!important}
+.dictate-side{top:72px!important}

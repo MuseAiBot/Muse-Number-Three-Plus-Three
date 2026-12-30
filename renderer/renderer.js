@@ -189,7 +189,7 @@ function render(s) {
     s.slots.forEach((slot, i) => {
       const b = document.createElement('button');
       b.className = 'tab' + (i === s.activeSlot ? ' is-active' : '');
-      b.innerHTML = '<span class="muse-badge">' + slot.id + '</span><span>' + slot.label + '</span>'; b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
+      b.innerHTML = '<span class="muse-badge">' + slot.id + '</span><span>Muse ' + slot.id + '</span>'; b.style.animationDelay = (-((Date.now() % 2800) / 1000) + i * 0.22) + 's';
       b.onclick = () => buddy.switchSlot(i);
       b.oncontextmenu = (e) => { e.preventDefault(); buddy.sleepSlot(i); };
       b.title = (s.settings.sleepSlots || []).includes(i) ? 'Sleeping. Right-click to wake.' : 'Right-click to sleep this Muse and free its RAM.';

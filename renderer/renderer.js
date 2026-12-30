@@ -1318,7 +1318,6 @@ function renderPanel() {
     <div class="row"><span><strong>Theme</strong><br><small>Click one. It applies right away and stays saved.</small></span></div>
     <div class="theme-grid">${THEMES.map(([id, name, desc, a, b]) => `<button type="button" class="theme-card ${s.theme === id ? 'is-on' : ''}" data-theme-choice="${id}"><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div>
     ${check('keepAwake', 'Keep Muses Awake (no throttling, no app suspension)')}
-    ${check('presencePulse', 'Presence pulse every 20 seconds (tiny mouse move, never clicks or types)')}
     ${check('keepDisplayAwake', 'Also keep the display awake (screen will not sleep)')}
     ${check('uiEffects', 'Dynamic UI effects (flowing colors, glow, ripple)')}
     <label>Animated tabs<select data-set-sel="tabAnimation">
@@ -1329,8 +1328,8 @@ function renderPanel() {
       <option value="clear-on-close" ${s.historyRetention === 'clear-on-close' ? 'selected' : ''}>Clear on close</option>
     </select></label>
     <div class="row"><span>Version ${esc(state.version)}. Unsigned build: Windows shows SmartScreen, choose More info, then Run anyway.</span></div>
-    <div class="row"><button id="set-update">Check for updates</button><button id="set-clear-surf">Clear Surf Fed site data</button></div>
-    <div class="row"><span>Shortcuts: Ctrl+Alt+Space dictate, Ctrl+T new tab, Ctrl+L address bar, Ctrl+1 to Ctrl+6 switch Muse by number, Esc undoes Reader, All Muses tab shows three at a time and scrolls by three.</span></div>`;
+    <div class="row"><button id="set-update">Check for updates</button><button id="set-clear-surf">Clear Surf Fed site data</button><button id="set-backup">Export backup</button></div>
+    <div class="row"><span><strong>Keyboard</strong><br>Ctrl+1 to Ctrl+6 switch Muse by number<br>Ctrl+W close Surf tab, middle-click closes too<br>Ctrl+T new tab, Ctrl+L address bar<br>Ctrl+Alt+Space dictate, Ctrl+K commands<br>Esc undoes Reader</span></div>`;
     p.querySelectorAll('[data-theme-choice]').forEach((el) => el.onclick = () => setTheme(el.dataset.themeChoice, true));
     p.querySelectorAll('[data-set]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.set]: el.checked }));
     p.querySelectorAll('[data-set-sel]').forEach((el) => el.onchange = () => buddy.saveSettings({ [el.dataset.setSel]: el.value }));
@@ -1342,6 +1341,7 @@ function renderPanel() {
       if (r.url) { const done = await buddy.updateInstall(); notice(done.message); }
     };
     $('set-clear-surf').onclick = () => buddy.clearSurfData();
+    $('set-backup').onclick = () => { const blob=new Blob([JSON.stringify({version:state.version,settings:state.settings},null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='muse-number-three-backup.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); notice('Backup exported. Logins stay on this PC, not in the file.'); };
     if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
       navigator.mediaDevices.enumerateDevices().then((devices) => {
         const sel = $('set-mic'); if (!sel) return;

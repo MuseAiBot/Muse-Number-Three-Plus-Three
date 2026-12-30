@@ -400,3 +400,10 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 .all-set-select{min-height:30px!important;padding:2px 6px!important;font-size:13px!important;background:#0d1017;color:#fff;border:1px solid rgba(255,255,255,.18)}
 #bottom-layout-controls{bottom:8px!important;right:10px!important}
 #bottom-layout-controls button{min-height:34px;padding:6px 12px!important;font-size:13px!important;border-radius:999px!important}
+
+/* v2.13.2 center tabs no empty space */
+#bottombar{height:auto!important;min-height:0!important;gap:0!important;padding:4px 10px!important}
+#voice-row[style*="display: none"],#tts-row[style*="display: none"],#category-bar[style*="display: none"]{display:none!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important}
+#tabbar{justify-content:center!important;padding:2px 0!important;margin:0!important}
+#category-bar{justify-content:center!important}
+#bottom-layout-controls{position:absolute!important}

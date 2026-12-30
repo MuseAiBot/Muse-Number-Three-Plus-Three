@@ -422,3 +422,9 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #instance-tabs{top:56px!important}
 #instance-tabs-toggle{top:60px!important}
 .dictate-side{top:56px!important}
+
+/* v2.13.5 mode switch crop */
+.mode-switch{height:40px!important;align-items:center!important;overflow:visible!important}
+.mode{height:34px!important;min-height:34px!important;padding:7px 12px!important}
+#topbar>*{flex:0 0 auto;align-self:center}
+#view-spacer{top:56px!important;bottom:var(--bottom-h,56px)!important}

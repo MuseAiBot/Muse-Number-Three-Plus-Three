@@ -453,3 +453,9 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #instance-tabs{top:40px!important}
 #instance-tabs-toggle{top:44px!important}
 .dictate-side{top:40px!important}
+
+/* v2.13.9 bottom bar lower */
+#bottombar{padding:2px 10px!important}
+#tabbar{padding:0!important}
+#tabbar .tab{min-height:34px!important;padding:6px 12px!important}
+#bottom-layout-controls{bottom:4px!important}

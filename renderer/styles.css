@@ -438,3 +438,7 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #instance-tabs{top:48px!important}
 #instance-tabs-toggle{top:52px!important}
 .dictate-side{top:48px!important}
+
+/* v2.13.7 top contents up */
+#topbar{align-items:flex-start!important;padding-top:4px!important;padding-bottom:8px!important}
+#topbar>*{align-self:flex-start!important}

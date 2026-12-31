@@ -723,7 +723,7 @@ function createWindow() {
   win.webContents.once('did-finish-load', pushState);
   setupTray();
   try {
-    globalShortcut.register('CommandOrControl+Alt+R', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); send('ui-reset'); layout(); } });
+    globalShortcut.register('CommandOrControl+Alt+R', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); BOTTOM_H = 40; panelW = 0; leftW = 0; rightW = 0; send('ui-reset'); layout(); } });
     globalShortcut.register('CommandOrControl+Alt+Space', () => {
       if (win.isMinimized() || !win.isVisible()) win.show();
       win.focus(); send('toggle-dictation');
@@ -931,7 +931,7 @@ ipcMain.handle('surf-go', (e, raw) => {
   if (t) { t.view.webContents.loadURL(r.url); setMode('surf'); } else openSurfTab(r.url, true);
   return { url: r.url };
 });
-ipcMain.on('chrome-height', (e, h) => { if (guard(e)) { BOTTOM_H = Math.max(0, Math.min(560, Number(h) || 0)); layout(); } });
+ipcMain.on('chrome-height', (e, h) => { if (guard(e)) { BOTTOM_H = Math.max(40, Math.min(160, Number(h) || 40)); layout(); } });
 ipcMain.handle('save-settings', (e, patch) => {
   if (!guard(e)) return null;
   settings = store.save(patch || {});

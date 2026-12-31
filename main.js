@@ -39,7 +39,7 @@ const ALL_SLOT = SLOTS.length; // All Muses, three at a time
 const SLIDE_SLOT = SLOTS.length + 1; // Slide: all 6 in one line, slide horizontally
 const SURF_PARTITION = 'persist:surffed';
 const TOP_H = 40;
-let BOTTOM_H = 190;
+let BOTTOM_H = 40;
 
 // Preserve Desktop Buddy logins: if the old userData folder exists, keep
 // using it. Renaming the app must never log him out of every Muse.

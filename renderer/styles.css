@@ -459,3 +459,11 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #tabbar{padding:0!important}
 #tabbar .tab{min-height:34px!important;padding:6px 12px!important}
 #bottom-layout-controls{bottom:4px!important}
+
+/* v2.13.10 bottom much lower */
+#bottombar{padding:0 8px!important}
+#tabbar .tab{min-height:28px!important;height:28px!important;padding:4px 10px!important;font-size:13px!important}
+.muse-badge{width:18px;height:18px;font-size:11px}
+.all-set-select{min-height:24px!important;font-size:12px!important}
+#bottom-layout-controls{bottom:2px!important}
+#bottom-layout-controls button{min-height:28px;padding:4px 10px!important;font-size:12px!important}

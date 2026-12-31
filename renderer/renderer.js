@@ -1458,3 +1458,12 @@ for (const id of ['tabbar','topbar','category-bar']) {
   el.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);
   el.style.cursor='grab'; el.style.touchAction='pan-x';
 }
+
+// emergency UI reset
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==='r'){
+    document.body.classList.remove('bars-hidden');
+    buddy.saveSettings({tabsCollapsed:false,catsCollapsed:false,voiceCollapsed:true,bottomSwap:false});
+    notice('UI reset. Bars and tabs back.');
+  }
+});

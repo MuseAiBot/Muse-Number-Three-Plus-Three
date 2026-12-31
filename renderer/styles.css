@@ -493,3 +493,6 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 
 /* v2.13.21 top centered */
 #topbar{justify-content:safe center!important}
+
+/* v2.13.22 layout button out */
+#bottom-layout-controls{display:none!important}

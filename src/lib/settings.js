@@ -128,8 +128,8 @@ function sanitize(raw) {
   s.voiceCollapsed = s.voiceCollapsed !== false;
   s.tabsCollapsed = s.tabsCollapsed === true;
   s.catsCollapsed = s.catsCollapsed === true;
-  if (s.settingsVersion !== 2124) {
-    s.settingsVersion = 2124;
+  if (s.settingsVersion !== 21319) {
+    s.settingsVersion = 21319;
     s.voiceCollapsed = true; s.catsCollapsed = false; s.tabsCollapsed = false;
     s.bottomSwap = false; s.lazyLoad = true; s.sleepSlots = [];
   }

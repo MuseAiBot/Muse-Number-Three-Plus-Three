@@ -739,6 +739,7 @@ function setupTray() {
     tray.setToolTip('Muse Number Three Plus Three');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Show', click: () => { win.show(); win.focus(); } },
+      { label: 'Reset UI (Ctrl+Alt+R)', click: () => { BOTTOM_H = 40; panelW = 0; leftW = 0; rightW = 0; win.show(); win.focus(); send('ui-reset'); layout(); } },
       { label: 'Dictate (Ctrl+Alt+Space)', click: () => { win.show(); win.focus(); send('toggle-dictation'); } },
       { type: 'separator' },
       ...SLOTS.map((slot, i) => ({

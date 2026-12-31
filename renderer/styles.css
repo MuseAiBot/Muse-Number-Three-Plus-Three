@@ -476,3 +476,12 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 /* v2.13.14 layout drop up */
 #bottom-layout-controls{position:absolute!important;right:10px!important;bottom:44px!important;display:flex!important;flex-direction:column-reverse!important;align-items:flex-end!important;gap:6px!important;z-index:90!important;background:transparent!important}
 #bottom-layout-controls button{background:#141a26!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+
+/* v2.13.19 worker UI clean final */
+:root{--bar-h:40px}
+#topbar{height:var(--bar-h)!important;min-height:var(--bar-h)!important;padding:4px 10px!important;align-items:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important}
+#bottombar{height:auto!important;min-height:var(--bar-h)!important;max-height:none!important;padding:0 10px!important;overflow:visible!important;background:#0d1017!important}
+#tabbar{height:var(--bar-h)!important;justify-content:center!important;padding:0!important;align-items:center!important}
+#category-bar{justify-content:center!important}
+#bottom-layout-controls{bottom:calc(var(--bar-h) + 4px)!important}
+#view-spacer{top:var(--bar-h)!important;bottom:var(--bottom-h,var(--bar-h))!important}

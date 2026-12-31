@@ -1439,6 +1439,7 @@ function applyBottomLayout() {
   if (!window._layoutOpen) { reportChromeHeight(); if (typeof sidebarWidths === 'function') sidebarWidths(); return; }
   const mk = (label, title, fn) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.onclick = fn; ctl.appendChild(b); };
   mk(st.bottomSwap ? 'Tabs above dictate: on' : 'Swap dictate and tabs', 'Switch places: dictate row and category/tab rows trade spots', () => buddy.saveSettings({ bottomSwap: !state.settings.bottomSwap }));
+  mk('Close layout', 'Close layout options', () => { window._layoutOpen=false; applyBottomLayout(); });
   mk(st.voiceCollapsed ? 'Dictate side panel' : 'Hide dictate', 'Dictate lives in a side panel, off by default', () => buddy.saveSettings({ voiceCollapsed: !state.settings.voiceCollapsed }));
   mk(st.tabsCollapsed ? 'Show tabs' : 'Hide tabs', 'Collapse Muse tab row only', () => buddy.saveSettings({ tabsCollapsed: !state.settings.tabsCollapsed }));
   mk(st.catsCollapsed ? 'Show categories' : 'Hide categories', 'Collapse emoji category bar only, tabs stay', () => buddy.saveSettings({ catsCollapsed: !state.settings.catsCollapsed }));
@@ -1466,4 +1467,9 @@ window.addEventListener('keydown',e=>{
     buddy.saveSettings({tabsCollapsed:false,catsCollapsed:false,voiceCollapsed:true,bottomSwap:false});
     notice('UI reset. Bars and tabs back.');
   }
+});
+
+// Esc closes layout and panels
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){window._layoutOpen=false;const p=document.getElementById('panel');if(p)p.hidden=true;if(typeof applyBottomLayout==='function')applyBottomLayout();}
 });

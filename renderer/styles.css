@@ -490,3 +490,6 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #topbar::-webkit-scrollbar{display:none!important}
 #address{height:28px!important;padding:5px 12px!important;font-size:13px!important}
 #tabbar{justify-content:safe center!important}
+
+/* v2.13.21 top centered */
+#topbar{justify-content:safe center!important}

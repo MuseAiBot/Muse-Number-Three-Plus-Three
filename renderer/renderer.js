@@ -1447,3 +1447,14 @@ function applyBottomLayout() {
 }
 const _renderBaseLayout = render;
 render = function (s) { _renderBaseLayout(s); applyBottomLayout(); };
+
+// drag slide bars by holding
+for (const id of ['tabbar','topbar','category-bar']) {
+  const el = document.getElementById(id); if (!el) continue;
+  let down=false,startX=0,startScroll=0,moved=false;
+  el.addEventListener('pointerdown',e=>{down=true;moved=false;startX=e.clientX;startScroll=el.scrollLeft;});
+  window.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-startX;if(Math.abs(dx)>4)moved=true;el.scrollLeft=startScroll-dx;});
+  window.addEventListener('pointerup',()=>{down=false;});
+  el.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);
+  el.style.cursor='grab'; el.style.touchAction='pan-x';
+}

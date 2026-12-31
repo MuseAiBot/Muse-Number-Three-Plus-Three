@@ -485,3 +485,8 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #category-bar{justify-content:center!important}
 #bottom-layout-controls{bottom:calc(var(--bar-h) + 4px)!important}
 #view-spacer{top:var(--bar-h)!important;bottom:var(--bottom-h,var(--bar-h))!important}
+
+#topbar{scrollbar-width:none!important}
+#topbar::-webkit-scrollbar{display:none!important}
+#address{height:28px!important;padding:5px 12px!important;font-size:13px!important}
+#tabbar{justify-content:safe center!important}

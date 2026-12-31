@@ -74,9 +74,10 @@ function notice(msg) {
 }
 function reportChromeHeight() {
   const hidden = document.body.classList.contains('bars-hidden');
+  const layoutH = window._layoutOpen && $('bottom-layout-controls') ? $('bottom-layout-controls').offsetHeight + 8 : 0;
   const h = hidden
     ? ['notice', 'permission', 'palette'].reduce((sum, id) => sum + ($(id).hidden ? 0 : $(id).offsetHeight + 8), 0)
-    : $('bottombar').offsetHeight + (($('category-drop') && !$('category-drop').hidden) ? $('category-drop').offsetHeight + 8 : 0);
+    : $('bottombar').offsetHeight + layoutH + (($('category-drop') && !$('category-drop').hidden) ? $('category-drop').offsetHeight + 8 : 0);
   document.documentElement.style.setProperty('--bottom-h', h + 'px');
   buddy.chromeHeight(h);
 }

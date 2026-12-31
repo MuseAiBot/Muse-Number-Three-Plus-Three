@@ -467,3 +467,8 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 .all-set-select{min-height:24px!important;font-size:12px!important}
 #bottom-layout-controls{bottom:2px!important}
 #bottom-layout-controls button{min-height:28px;padding:4px 10px!important;font-size:12px!important}
+
+/* v2.13.11 bottom same height top 40 */
+#bottombar{height:40px!important;min-height:40px!important;max-height:40px!important;padding:4px 10px!important;box-sizing:border-box!important;overflow:hidden!important}
+#tabbar{height:32px!important;align-items:center!important}
+#tabbar .tab{min-height:28px!important;height:28px!important}

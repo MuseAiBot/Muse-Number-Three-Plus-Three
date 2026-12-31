@@ -472,3 +472,7 @@ body.bars-hidden #category-drop,body.bars-hidden #instance-tabs,body.bars-hidden
 #bottombar{height:40px!important;min-height:40px!important;max-height:40px!important;padding:4px 10px!important;box-sizing:border-box!important;overflow:hidden!important}
 #tabbar{height:32px!important;align-items:center!important}
 #tabbar .tab{min-height:28px!important;height:28px!important}
+
+/* v2.13.14 layout drop up */
+#bottom-layout-controls{position:absolute!important;right:10px!important;bottom:44px!important;display:flex!important;flex-direction:column-reverse!important;align-items:flex-end!important;gap:6px!important;z-index:90!important;background:transparent!important}
+#bottom-layout-controls button{background:#141a26!important;border:1px solid rgba(255,255,255,.18)!important;color:#fff!important;box-shadow:0 8px 24px rgba(0,0,0,.35)}

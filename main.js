@@ -723,6 +723,7 @@ function createWindow() {
   win.webContents.once('did-finish-load', pushState);
   setupTray();
   try {
+    globalShortcut.register('CommandOrControl+Alt+R', () => { if (win && !win.isDestroyed()) { win.show(); win.focus(); send('ui-reset'); layout(); } });
     globalShortcut.register('CommandOrControl+Alt+Space', () => {
       if (win.isMinimized() || !win.isVisible()) win.show();
       win.focus(); send('toggle-dictation');

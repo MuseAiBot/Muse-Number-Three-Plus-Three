@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld('buddy', {
   onEmergencyStop: (fn) => ipcRenderer.on('emergency-stop', () => fn()),
   onState: (fn) => ipcRenderer.on('state', (_e, s) => fn(s)),
   onNotice: (fn) => ipcRenderer.on('notice', (_e, m) => fn(m)),
+  onUiReset: cb => ipcRenderer.on('ui-reset', () => cb()),
   onToggleDictation: (fn) => ipcRenderer.on('toggle-dictation', () => fn()),
   onReadText: (fn) => ipcRenderer.on('read-text', (_e, t) => fn(t)),
   onPermissionAsk: (fn) => ipcRenderer.on('permission-ask', (_e, p) => fn(p)),

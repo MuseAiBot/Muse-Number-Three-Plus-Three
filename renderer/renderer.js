@@ -1473,3 +1473,10 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){window._layoutOpen=false;const p=document.getElementById('panel');if(p)p.hidden=true;if(typeof applyBottomLayout==='function')applyBottomLayout();}
 });
+
+if (buddy.onUiReset) buddy.onUiReset(() => {
+  document.body.classList.remove('bars-hidden');
+  window._layoutOpen=false;
+  buddy.saveSettings({tabsCollapsed:false,catsCollapsed:false,voiceCollapsed:true,bottomSwap:false});
+  notice('UI reset. Bars and tabs back.');
+});
